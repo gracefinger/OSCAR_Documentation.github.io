@@ -34,34 +34,6 @@
 
             <h1>USB Communication</h1>
 
-            <!-- Table of Contents -->
-            <!-- <div id="toc-block">
-                <h2 id="table-of-contents">Table of Contents</h2>
-                <ol>
-                    <li><a href="#command-setup">Command Setup</a></li>
-                    <li><a href="#response-setup">Response Setup</a>
-                        <ol>
-                            <li><a href="#example-json">Example JSON</a></li>
-                            <li><a href="#building-json-c">Building JSON in C</a></li>
-                            <li><a href="#example-json-2">Example JSON 2</a></li>
-                            <li><a href="#building-json-2-c">Building JSON 2 in C</a></li>
-                        </ol>
-                    </li>
-                    <li><a href="#crc-calculation">CRC Calculation</a></li>
-                    <li><a href="#command-headers">Command Headers</a></li>
-                    <li><a href="#response-headers">Response Headers</a></li>
-                    <li><a href="#error-headers">Error Headers</a></li>
-                    <li><a href="#testing">Testing</a>
-                        <ol>
-                            <li><a href="#testing-setup">Setup</a></li>
-                            <li><a href="#testing-headers">Testing Specific Headers</a></li>
-                            <li><a href="#freqeuent-issues">Frequent Issues</a></li>
-                        </ol>
-                    </li>
-                    <li><a href="#data-streaming-setup">Data Streaming Setup</a></li>
-                </ol>
-            </div> -->
-
             <section>
 
                 <h2 id="command-setup">Command Setup</h2>
@@ -113,7 +85,7 @@
 
                 <h2 id="response-setup">Response Setup</h2>
                 <p>
-                    Once the fight controller MCU receives a command, it will parse through the input and either
+                    Once the flight controller MCU receives a command, it will parse through the input and either
                     retrieve or update values. When it is
                     ready to send a response, the flight controller code will build a JSON object to simplify data
                     interpretation on the software side.
@@ -123,7 +95,7 @@
                     header is the length of the packet being
                     sent back to the host computer. This length is the size of the data and the CRC. It does not include
                     the command header bytes nor the
-                    packet length byte.
+                    packet length bytes.
 
                     <br><br><img src="../../FirmwareImages/packetStructure.png" alt="USB Packet Structure"><br><br>
 
@@ -139,23 +111,25 @@
                 <h3 id="example-json">Example JSON</h3>
                 <div class="terminal">
                     <div class="terminal-body">
-                        <div class="t-cmd">{<br>
-                            &emsp;&emsp;"name": "Awesome 4K",<br>
-                            &emsp;&emsp;"resolutions": [<br>
-                            &emsp;&emsp;&emsp;&emsp;{<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"width": 1280,<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"height": 720<br>
-                            &emsp;&emsp;&emsp;&emsp;},<br>
-                            &emsp;&emsp;&emsp;&emsp;{<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"width": 1920,<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"height": 1080<br>
-                            &emsp;&emsp;&emsp;&emsp;},<br>
-                            &emsp;&emsp;&emsp;&emsp;{<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"width": 3840,<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"height": 2160<br>
-                            &emsp;&emsp;&emsp;&emsp;}<br>
-                            &emsp;&emsp;]<br>
-                            }</div>
+                        <div class="t-cmd">
+{<br>
+&emsp;&emsp;"name": "Awesome 4K",<br>
+&emsp;&emsp;"resolutions": [<br>
+&emsp;&emsp;&emsp;&emsp;{<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"width": 1280,<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"height": 720<br>
+&emsp;&emsp;&emsp;&emsp;},<br>
+&emsp;&emsp;&emsp;&emsp;{<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"width": 1920,<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"height": 1080<br>
+&emsp;&emsp;&emsp;&emsp;},<br>
+&emsp;&emsp;&emsp;&emsp;{<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"width": 3840,<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"height": 2160<br>
+&emsp;&emsp;&emsp;&emsp;}<br>
+&emsp;&emsp;]<br>
+}
+                        </div>
                     </div>
                 </div>
 
@@ -163,62 +137,58 @@
                 <div class="terminal">
                     <div class="terminal-body">
                         <div class="t-cmd">
-                            <span class="light-red">//NOTE: Returns a heap allocated string, you are required to free it
-                                after use.</span><br>
-                            char *create_monitor_with_helpers(void)<br>
-                            {<br>
-                            &emsp;&emsp;const unsigned int resolution_numbers[3][2] = {<br>
-                            &emsp;&emsp;&emsp;&emsp;{1280, 720},<br>
-                            &emsp;&emsp;&emsp;&emsp;{1920, 1080},<br>
-                            &emsp;&emsp;&emsp;&emsp;{3840, 2160}<br>
-                            &emsp;&emsp;};<br>
-                            &emsp;&emsp;char *string = NULL;<br>
-                            &emsp;&emsp;cJSON *resolutions = NULL;<br>
-                            &emsp;&emsp;size_t index = 0;<br>
-                            <br>
-                            &emsp;&emsp;cJSON *monitor = cJSON_CreateObject();<br>
-                            <br>
-                            &emsp;&emsp;if (cJSON_AddStringToObject(monitor, "name", "Awesome 4K") == NULL)<br>
-                            &emsp;&emsp;{<br>
-                            &emsp;&emsp;&emsp;&emsp;goto end;<br>
-                            &emsp;&emsp;}<br>
-                            <br>
-                            &emsp;&emsp;resolutions = cJSON_AddArrayToObject(monitor, "resolutions");<br>
-                            &emsp;&emsp;if (resolutions == NULL)<br>
-                            &emsp;&emsp;{<br>
-                            &emsp;&emsp;&emsp;&emsp;goto end;<br>
-                            &emsp;&emsp;}<br>
-                            <br>
-                            &emsp;&emsp;for (index = 0; index &lt; (sizeof(resolution_numbers) / (2 * sizeof(int)));
-                            ++index)<br>
-                            &emsp;&emsp;{<br>
-                            &emsp;&emsp;&emsp;&emsp;cJSON *resolution = cJSON_CreateObject();<br>
-                            <br>
-                            &emsp;&emsp;&emsp;&emsp;if (cJSON_AddNumberToObject(resolution, "width",
-                            resolution_numbers[index][0]) == NULL)<br>
-                            &emsp;&emsp;&emsp;&emsp;{<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;goto end;<br>
-                            &emsp;&emsp;&emsp;&emsp;}<br>
-                            <br>
-                            &emsp;&emsp;&emsp;&emsp;if (cJSON_AddNumberToObject(resolution, "height",
-                            resolution_numbers[index][1]) == NULL)<br>
-                            &emsp;&emsp;&emsp;&emsp;{<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;goto end;<br>
-                            &emsp;&emsp;&emsp;&emsp;}<br>
-                            <br>
-                            &emsp;&emsp;&emsp;&emsp;cJSON_AddItemToArray(resolutions, resolution);<br>
-                            &emsp;&emsp;}<br>
-                            <br>
-                            &emsp;&emsp;string = cJSON_Print(monitor);<br>
-                            &emsp;&emsp;if (string == NULL)<br>
-                            &emsp;&emsp;{<br>
-                            &emsp;&emsp;&emsp;&emsp;fprintf(stderr, "Failed to print monitor.\n");<br>
-                            &emsp;&emsp;}<br>
-                            <br>
-                            end:<br>
-                            &emsp;&emsp;cJSON_Delete(monitor);<br>
-                            &emsp;&emsp;return string;<br>
-                            }
+<span class="light-red">//NOTE: Returns a heap allocated string, you are required to free it after use.</span><br>
+char *create_monitor_with_helpers(void)<br>
+{<br>
+&emsp;&emsp;const unsigned int resolution_numbers[3][2] = {<br>
+&emsp;&emsp;&emsp;&emsp;{1280, 720},<br>
+&emsp;&emsp;&emsp;&emsp;{1920, 1080},<br>
+&emsp;&emsp;&emsp;&emsp;{3840, 2160}<br>
+&emsp;&emsp;};<br>
+&emsp;&emsp;char *string = NULL;<br>
+&emsp;&emsp;cJSON *resolutions = NULL;<br>
+&emsp;&emsp;size_t index = 0;<br>
+<br>
+&emsp;&emsp;cJSON *monitor = cJSON_CreateObject();<br>
+<br>
+&emsp;&emsp;if (cJSON_AddStringToObject(monitor, "name", "Awesome 4K") == NULL)<br>
+&emsp;&emsp;{<br>
+&emsp;&emsp;&emsp;&emsp;goto end;<br>
+&emsp;&emsp;}<br>
+<br>
+&emsp;&emsp;resolutions = cJSON_AddArrayToObject(monitor, "resolutions");<br>
+&emsp;&emsp;if (resolutions == NULL)<br>
+&emsp;&emsp;{<br>
+&emsp;&emsp;&emsp;&emsp;goto end;<br>
+&emsp;&emsp;}<br>
+<br>
+&emsp;&emsp;for (index = 0; index &lt; (sizeof(resolution_numbers) / (2 * sizeof(int))); ++index)<br>
+&emsp;&emsp;{<br>
+&emsp;&emsp;&emsp;&emsp;cJSON *resolution = cJSON_CreateObject();<br>
+<br>
+&emsp;&emsp;&emsp;&emsp;if (cJSON_AddNumberToObject(resolution, "width", resolution_numbers[index][0]) == NULL)<br>
+&emsp;&emsp;&emsp;&emsp;{<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;goto end;<br>
+&emsp;&emsp;&emsp;&emsp;}<br>
+<br>
+&emsp;&emsp;&emsp;&emsp;if (cJSON_AddNumberToObject(resolution, "height", resolution_numbers[index][1]) == NULL)<br>
+&emsp;&emsp;&emsp;&emsp;{<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;goto end;<br>
+&emsp;&emsp;&emsp;&emsp;}<br>
+<br>
+&emsp;&emsp;&emsp;&emsp;cJSON_AddItemToArray(resolutions, resolution);<br>
+&emsp;&emsp;}<br>
+<br>
+&emsp;&emsp;string = cJSON_Print(monitor);<br>
+&emsp;&emsp;if (string == NULL)<br>
+&emsp;&emsp;{<br>
+&emsp;&emsp;&emsp;&emsp;fprintf(stderr, "Failed to print monitor.\n");<br>
+&emsp;&emsp;}<br>
+<br>
+end:<br>
+&emsp;&emsp;cJSON_Delete(monitor);<br>
+&emsp;&emsp;return string;<br>
+}
                         </div>
                     </div>
                 </div>
@@ -241,19 +211,19 @@
                 <div class="terminal">
                     <div class="terminal-body">
                         <div class="t-cmd">
-                            {<br>
-                            &emsp;&emsp;"name": "Initial Values",<br>
-                            &emsp;&emsp;&emsp;&emsp;"VoltagePageValues": {<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"VoltMeterSource": 5,<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"CurrentMeterSource": 6,<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"MinCellVoltage": 7,<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"WarningCellColtage": 8,<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"BatteryCapacity": 9,<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"VoltageCalibrationOffset": 8,<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"CurrentScale": 9,<br>
-                            &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"CurrentOffset": 10<br>
-                            &emsp;&emsp;&emsp;&emsp;}<br>
-                            }
+{<br>
+&emsp;&emsp;"name": "Initial Values",<br>
+&emsp;&emsp;&emsp;&emsp;"VoltagePageValues": {<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"VoltMeterSource": 5,<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"CurrentMeterSource": 6,<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"MinCellVoltage": 7,<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"WarningCellColtage": 8,<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"BatteryCapacity": 9,<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"VoltageCalibrationOffset": 8,<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"CurrentScale": 9,<br>
+&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"CurrentOffset": 10<br>
+&emsp;&emsp;&emsp;&emsp;}<br>
+}
                         </div>
                     </div>
                 </div>
@@ -262,34 +232,33 @@
                 <div class="terminal">
                     <div class="terminal-body">
                         <div class="t-cmd">
-                            <span class="light-red">//create the over-arching JSON object</span><br>
-                            ResponseJSON = cJSON_CreateObject();<br>
-                            cJSON_AddStringToObject(ResponseJSON, "name", "Initial Values");<br>
-                            <br>
-                            <span class="light-red">//create the JSON object that will hold all the data</span><br>
-                            cJSON* VoltageJSON = cJSON_CreateObject();<br>
-                            cJSON_AddStringToObject(VoltageJSON, "VoltMeterSource", "Jill");<br>
-                            cJSON_AddStringToObject(VoltageJSON, "CurrentMeterSource", "Bob");<br>
-                            <br>
-                            <span class="light-red">//Create a JSON object for all the numbers to be used</span><br>
-                            cJSON* JSONValue = cJSON_CreateNumber(5);<br>
-                            cJSON* JSONValue2 = cJSON_CreateNumber(6);<br>
-                            cJSON* JSONValue3 = cJSON_CreateNumber(7);<br>
-                            cJSON* JSONValue4 = cJSON_CreateNumber(8);<br>
-                            cJSON* JSONValue5 = cJSON_CreateNumber(9);<br>
-                            cJSON* JSONValue6 = cJSON_CreateNumber(10);<br>
-                            <br>
-                            <span class="light-red">//Add each number with a name to the JSON that holds all the
-                                data</span><br>
-                            cJSON_AddItemToObject(VoltageJSON, "MinCellVoltage", JSONValue);<br>
-                            cJSON_AddItemToObject(VoltageJSON, "WarningCellVoltage", JSONValue2);<br>
-                            cJSON_AddItemToObject(VoltageJSON, "BatteryCapacity", JSONValue3);<br>
-                            cJSON_AddItemToObject(VoltageJSON, "VoltageCalibrationOffset", JSONValue4);<br>
-                            cJSON_AddItemToObject(VoltageJSON, "CurrentScale", JSONValue5);<br>
-                            cJSON_AddItemToObject(VoltageJSON, "CurrentOffset", JSONValue6);<br>
-                            <br>
-                            <span class="light-red">//Add the data JSON to the over-arching JSON</span><br>
-                            cJSON_AddItemToObject(ResponseJSON, "VoltagePageValues", VoltageJSON);
+<span class="light-red">//create the over-arching JSON object</span><br>
+ResponseJSON = cJSON_CreateObject();<br>
+cJSON_AddStringToObject(ResponseJSON, "name", "Initial Values");<br>
+<br>
+<span class="light-red">//create the JSON object that will hold all the data</span><br>
+cJSON* VoltageJSON = cJSON_CreateObject();<br>
+cJSON_AddStringToObject(VoltageJSON, "VoltMeterSource", "Jill");<br>
+cJSON_AddStringToObject(VoltageJSON, "CurrentMeterSource", "Bob");<br>
+<br>
+<span class="light-red">//Create a JSON object for all the numbers to be used</span><br>
+cJSON* JSONValue = cJSON_CreateNumber(5);<br>
+cJSON* JSONValue2 = cJSON_CreateNumber(6);<br>
+cJSON* JSONValue3 = cJSON_CreateNumber(7);<br>
+cJSON* JSONValue4 = cJSON_CreateNumber(8);<br>
+cJSON* JSONValue5 = cJSON_CreateNumber(9);<br>
+cJSON* JSONValue6 = cJSON_CreateNumber(10);<br>
+<br>
+<span class="light-red">//Add each number with a name to the JSON that holds all the data</span><br>
+cJSON_AddItemToObject(VoltageJSON, "MinCellVoltage", JSONValue);<br>
+cJSON_AddItemToObject(VoltageJSON, "WarningCellVoltage", JSONValue2);<br>
+cJSON_AddItemToObject(VoltageJSON, "BatteryCapacity", JSONValue3);<br>
+cJSON_AddItemToObject(VoltageJSON, "VoltageCalibrationOffset", JSONValue4);<br>
+cJSON_AddItemToObject(VoltageJSON, "CurrentScale", JSONValue5);<br>
+cJSON_AddItemToObject(VoltageJSON, "CurrentOffset", JSONValue6);<br>
+<br>
+<span class="light-red">//Add the data JSON to the over-arching JSON</span><br>
+cJSON_AddItemToObject(ResponseJSON, "VoltagePageValues", VoltageJSON);
                         </div>
                     </div>
                 </div>
@@ -308,140 +277,92 @@
                 <div class="terminal">
                     <div class="terminal-body">
                         <div class="t-cmd">
-                            <span class="light-red">// IPower and battery Stuff – Power and Battery Page 0x80xx
-                                series</span><br>
-                            <br>
-                            &emsp;&emsp;e_GetConnection
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8000u,<br>
-                            <br>
-                            &emsp;&emsp;<span class="light-red">//Power and Battery Section</span><br>
-                            &emsp;&emsp;e_SetVoltMeterSource
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8001u,<br>
-                            &emsp;&emsp;e_SetCurrentMeterSource
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8002u,<br>
-                            &emsp;&emsp;e_SetMinCellVoltage
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8003u,<br>
-                            &emsp;&emsp;e_SetWarningCellVoltage
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8004u,<br>
-                            &emsp;&emsp;e_SetBatteryCapacity
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8005u,<br>
-                            &emsp;&emsp;e_SetVoltageCalibrationOffset =&emsp;&emsp;0x8006u,<br>
-                            &emsp;&emsp;e_SetCurrentScale
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8007u,<br>
-                            &emsp;&emsp;e_SetCurrentOffset
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8008u,<br>
-                            &emsp;&emsp;e_GetInitalValuesVolt
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8009u,<br>
-                            <br>
-                            &emsp;&emsp;<span class="light-red">//Power and Battery Section - Power State
-                                info</span><br>
-                            &emsp;&emsp;e_GetPowerStateConnection =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x800Au,<br>
-                            &emsp;&emsp;e_GetPowerStateBatVolt
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x800Bu,<br>
-                            &emsp;&emsp;e_GetPowerStatemAhUsed
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x800Cu,<br>
-                            &emsp;&emsp;e_GetPowerStateCurrentDraw =&emsp;&emsp;&emsp;&emsp;&emsp;0x800Du,<br>
-                            <br>
-                            <span class="light-red">// IMU &amp; Mag Section – Setup and Ports Page 0x81xx
-                                series</span><br>
-                            &emsp;&emsp;e_GetSetupPortPageData
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8100u,<br>
-                            &emsp;&emsp;e_GetAccelCal
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8101u,<br>
-                            &emsp;&emsp;e_GetGyroCal
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8102u,<br>
-                            &emsp;&emsp;e_GetMagCal
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8103u,<br>
-                            &emsp;&emsp;e_GetResetCalToDefault
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8104u,<br>
-                            <br>
-                            <span class="light-red">// Configuration Stuff – Configuration Page 0x82xx series</span><br>
-                            &emsp;&emsp;e_GetConfigPageData
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8200u,<br>
-                            &emsp;&emsp;e_SetGyroUpdateFreq
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8201u, <span
-                                class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_SetAccelEnable
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8203u,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_SetBarometerEnable
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8204u, <span
-                                class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_SetMagEnable
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8205u,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_SetRollDeg
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8206u,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_SetPitchDeg
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8207u,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_SetYawDeg
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8208u,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_SetMagAlign
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8209u,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_SetPilotName
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x820Au,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_SetDroneName
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x820Bu,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_SetGPSEnabled
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x820Cu,
-                            <span class="light-red">//included on get page data</span><br>
-                            <br>
-                            <span class="light-red">//PID – PID Page 0x83xx series</span><br>
-                            &emsp;&emsp;<span class="light-red">//Currently in-progress</span><br>
-                            <br>
-                            <span class="light-red">//Motors Page 0x84xx series</span><br>
-                            &emsp;&emsp;e_GetMotorPage
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8400u,<br>
-                            <br>
-                            &emsp;&emsp;<span class="light-red">//Motor Features</span><br>
-                            &emsp;&emsp;e_SetDShotSpeed
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8401u,<br>
-                            &emsp;&emsp;e_SetMotorStop
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8402u,<br>
-                            &emsp;&emsp;e_ReleaseMotorStop
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8403u,
-                            <span class="light-red">//currently non functional</span><br>
-                            &emsp;&emsp;e_SetUARTTelemetryLineEnabled =&emsp;&emsp;0x8404u, <span
-                                class="light-red">//currently non functional</span><br>
-                            &emsp;&emsp;e_SetUARTTelemetryLineDisabled =&emsp;0x8405u, <span
-                                class="light-red">//currently non functional</span><br>
-                            &emsp;&emsp;e_SetMotorIdleValue
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x840Eu,<br>
-                            <br>
-                            &emsp;&emsp;<span class="light-red">//Motor Direction</span><br>
-                            &emsp;&emsp;e_SetMotorsReversed
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8406u,<br>
-                            &emsp;&emsp;e_SetMotorsDefault
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8407u,<br>
-                            <br>
-                            &emsp;&emsp;<span class="light-red">//Motor Outputs</span><br>
-                            &emsp;&emsp;e_SetMotorOneThrottle
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8408u,<br>
-                            &emsp;&emsp;e_SetMotorTwoThrottle
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8409u,<br>
-                            &emsp;&emsp;e_SetMotorThreeThrottle
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x840Au,<br>
-                            &emsp;&emsp;e_SetMotorFourThrottle
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x840Bu,<br>
-                            &emsp;&emsp;e_SetMasterThrottle
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x840Fu,<br>
-                            <br>
-                            &emsp;&emsp;<span class="light-red">//Motor Control</span><br>
-                            &emsp;&emsp;e_SetMotorControlEnable
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x840Cu,<br>
-                            &emsp;&emsp;e_SetMotorControlDisable =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x840Du,<br>
-                            <br>
-                            <span class="light-red">//Streaming Features</span><br>
-                            &emsp;&emsp;e_StartQuaternionStream
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8500u,<br>
-                            &emsp;&emsp;e_StopQuaternionStream
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x8501u,
+<span class="light-red">// General connection check</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetConnection</span>= 0x8000u,<br>
+<br>
+<span class="light-red">// Power and Battery Page 0x80xx series</span><br>
+<span class="light-red">//Power and Battery Section</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetVoltMeterSource</span>= 0x8001u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetCurrentMeterSource</span>= 0x8002u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetMinCellVoltage</span>= 0x8003u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetWarningCellVoltage</span>= 0x8004u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetBatteryCapacity</span>= 0x8005u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetVoltageCalibrationOffset</span>= 0x8006u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetCurrentScale</span>= 0x8007u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetCurrentOffset</span>= 0x8008u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetInitalValuesVolt</span>= 0x8009u,<br>
+<br>
+<span class="light-red">//Power and Battery Section - Power State info</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetPowerStateConnection</span>= 0x800Au,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetPowerStateBatVolt</span>= 0x800Bu,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetPowerStatemAhUsed</span>= 0x800Cu,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetPowerStateCurrentDraw</span>= 0x800Du,<br>
+<br>
+<span class="light-red">// IMU &amp; Mag Section – Setup and Ports Page 0x81xx series</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetSetupPortPageData</span>= 0x8100u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetAccelCal</span>= 0x8101u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetGyroCal</span>= 0x8102u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetMagCal</span>= 0x8103u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetResetCalToDefault</span>= 0x8104u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetAngleMode</span>= 0x8105u,<br>
+<br>
+<span class="light-red">//Personalization – Home Page 0x82xx series</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetHomePageData</span>= 0x8200u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetFirmwareVersion</span>= 0x8201u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetPilotName</span>= 0x8202u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetDroneName</span>= 0x8203u,<br>
+<br>
+<span class="light-red">//PID – PID Page 0x83xx series</span><br>
+<span class="light-red">//Currently in-progress</span><br>
+<br>
+<span class="light-red">//Motors Page 0x84xx series</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetMotorPage</span>= 0x8400u,<br>
+<br>
+<span class="light-red">//Motor Features</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetDShotSpeed</span>= 0x8401u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetMotorStop</span>= 0x8402u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ReleaseMotorStop</span>= 0x8403u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetUARTTelemetryLineEnabled</span>= 0x8404u, <span class="light-red">//currently non functional</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetUARTTelemetryLineDisabled</span>= 0x8405u, <span class="light-red">//currently non functional</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetMotorIdleValue</span>= 0x840Eu,<br>
+<br>
+<span class="light-red">//Motor Direction</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetMotorsReversed</span>= 0x8406u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetMotorsDefault</span>= 0x8407u,<br>
+<br>
+<span class="light-red">//Motor Outputs</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetMotorOneThrottle</span>= 0x8408u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetMotorTwoThrottle</span>= 0x8409u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetMotorThreeThrottle</span>= 0x840Au,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetMotorFourThrottle</span>= 0x840Bu,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetMasterThrottle</span>= 0x840Fu,<br>
+<br>
+<span class="light-red">//Motor Control</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetMotorControlEnable</span>= 0x840Cu,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetMotorControlDisable</span>= 0x840Du,<br>
+<br>
+<span class="light-red">//Streaming Features 0x85xx series</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_StartQuaternionStream</span>= 0x8500u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_StopQuaternionStream</span>= 0x8501u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_StartReceiverStream</span>= 0x8502u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_StopReceiverStream</span>= 0x8503u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_StartFlightLogStream</span>= 0x8504u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_StopFlightLogStream</span>= 0x8505u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_StartERPMStream</span>= 0x8506u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_StopERPMStream</span>= 0x8507u,<br>
+<br>
+<span class="light-red">//Receiver Page 0x86xx series</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetReceiverPage</span>= 0x8600u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetStickMin</span>= 0x8601u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetStickCenter</span>= 0x8602u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_SetStickMax</span>= 0x8603u,<br>
+<br>
+<span class="light-red">//Firmware Unit Testing 0x87xx series</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetUnitTests</span>= 0x8700u,<br>
+<br>
+<span class="light-red">//Logging Page 0x88xx series</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetFlightLogsSize</span>= 0x8800u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ClearFlightLogs</span>= 0x8801u,
                         </div>
                     </div>
                 </div>
@@ -452,131 +373,92 @@
                 <div class="terminal">
                     <div class="terminal-body">
                         <div class="t-cmd">
-                            <span class="light-red">//General connection check</span><br>
-                            <span class="light-red">// Power and battery Stuff – Power and Battery Page 0x50xx
-                                series</span><br>
-                            &emsp;&emsp;e_ResGetConnection
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5000u,<br>
-                            <br>
-                            &emsp;&emsp;<span class="light-red">//Power and Battery Section</span><br>
-                            &emsp;&emsp;e_ResSetVoltMeterSource
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5001u,<br>
-                            &emsp;&emsp;e_ResSetCurrentMeterSource =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5002u,<br>
-                            &emsp;&emsp;e_ResSetMinCellVoltage
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5003u,<br>
-                            &emsp;&emsp;e_ResSetWarningCellVoltage =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5004u,<br>
-                            &emsp;&emsp;e_ResSetBatteryCapacity
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5005u,<br>
-                            &emsp;&emsp;e_ResSetVoltageCalibrationOffset= 0x5006u,<br>
-                            &emsp;&emsp;e_ResSetCurrentScale
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5007u,<br>
-                            &emsp;&emsp;e_ResSetCurrentOffset
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5008u,<br>
-                            &emsp;&emsp;e_ResGetInitalValuesVolt
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5009u,<br>
-                            <br>
-                            &emsp;&emsp;<span class="light-red">//Power and Battery Section - Power State
-                                info</span><br>
-                            &emsp;&emsp;e_ResGetPowerStateConnection =&emsp;&emsp;&emsp;&emsp;0x500Au,<br>
-                            &emsp;&emsp;e_ResGetPowerStateBatVolt
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x500Bu,<br>
-                            &emsp;&emsp;e_ResGetPowerStatemAhUsed
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x500Cu,<br>
-                            &emsp;&emsp;e_ResGetPowerStateCurrentDraw =&emsp;&emsp;&emsp;0x500Du,<br>
-                            <br>
-                            <span class="light-red">//IMU and Mag Section – Setup and Ports Page 0x51xx
-                                series</span><br>
-                            &emsp;&emsp;e_ResSendSetupPortPageData =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5100u,<br>
-                            &emsp;&emsp;e_ResAccelCal
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5101u,<br>
-                            &emsp;&emsp;e_ResGyroCal
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5102u,<br>
-                            &emsp;&emsp;e_ResMagCal
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5103u,<br>
-                            <br>
-                            <span class="light-red">// Configuration Stuff – Configuration Page 0x52xx series</span><br>
-                            &emsp;&emsp;e_ResGetConfigPageData
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5200u,<br>
-                            &emsp;&emsp;e_ResSetGyroUpdateFreq
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5201u, <span
-                                class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_ResSetAccelEnable
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5203u,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_ResSetBarometerEnable
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5204u, <span
-                                class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_ResSetMagEnable
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5205u,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_ResSetRollDeg
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5206u,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_ResSetPitchDeg
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5207u,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_ResSetYawDeg
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5208u,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_ResSetMagAlign
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5209u,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_ResSetPilotName
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x520Au,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_ResSetDroneName
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x520Bu,
-                            <span class="light-red">//included on get page data</span><br>
-                            &emsp;&emsp;e_ResSetGPSEnabled
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x520Cu,
-                            <span class="light-red">//included on get page data</span><br>
-                            <br>
-                            <span class="light-red">//PID – PID Page 0x53xx series</span><br>
-                            &emsp;&emsp;<span class="light-red">//Currently in-progress</span><br>
-                            <br>
-                            <span class="light-red">//Motors Page 0x54xx series</span><br>
-                            &emsp;&emsp;e_ResGetMotorPage
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5400u,<br>
-                            <br>
-                            &emsp;&emsp;<span class="light-red">//Motor Features</span><br>
-                            &emsp;&emsp;e_ResSetDShotSpeed
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5401u,<br>
-                            &emsp;&emsp;e_ResSetMotorStop
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5402u,<br>
-                            &emsp;&emsp;e_ResReleaseMotorStop
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5403u, <span
-                                class="light-red">//currently non functional</span><br>
-                            &emsp;&emsp;e_ResSetUARTTelemetryLineEnabled= 0x5404u, <span class="light-red">//currently
-                                non functional</span><br>
-                            &emsp;&emsp;e_ResSetUARTTelemetryLineDisabled=0x5405u, <span class="light-red">//currently
-                                non functional</span><br>
-                            &emsp;&emsp;e_SetMotorIdleValue
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x540Eu,<br>
-                            <br>
-                            &emsp;&emsp;<span class="light-red">//Motor Direction</span><br>
-                            &emsp;&emsp;e_ResSetMotorsReversed
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5406u,<br>
-                            &emsp;&emsp;e_ResSetMotorsDefault
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5407u,<br>
-                            <br>
-                            &emsp;&emsp;<span class="light-red">//Motor Outputs</span><br>
-                            &emsp;&emsp;e_ResSetMotorOneThrottle
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5408u,<br>
-                            &emsp;&emsp;e_ResSetMotorTwoThrottle
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5409u,<br>
-                            &emsp;&emsp;e_ResSetMotorThreeThrottle =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x540Au,<br>
-                            &emsp;&emsp;e_ResSetMotorFourThrottle
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x540Bu,<br>
-                            &emsp;&emsp;e_ResSetMasterThrottle
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x540Fu,<br>
-                            <br>
-                            &emsp;&emsp;<span class="light-red">//Motor Control</span><br>
-                            &emsp;&emsp;e_ResSetMotorControlEnable =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x540Cu,<br>
-                            &emsp;&emsp;e_ResSetMotorControlDisable =&emsp;&emsp;&emsp;&emsp;&emsp;0x540Du,<br>
-                            <br>
-                            <span class="light-red">//Streaming</span><br>
-                            &emsp;&emsp;e_ResStartQuaternionStream =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5500u,<br>
-                            &emsp;&emsp;e_ResStopQuaternionStream =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x5501u,
+<span class="light-red">//General connection check</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResGetConnection</span>= 0x5000u,<br>
+<br>
+<span class="light-red">// Power and Battery Page 0x50xx series</span><br>
+<span class="light-red">//Power and Battery Section</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetVoltMeterSource</span>= 0x5001u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetCurrentMeterSource</span>= 0x5002u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetMinCellVoltage</span>= 0x5003u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetWarningCellVoltage</span>= 0x5004u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetBatteryCapacity</span>= 0x5005u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetVoltageCalibrationOffset</span>= 0x5006u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetCurrentScale</span>= 0x5007u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetCurrentOffset</span>= 0x5008u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResGetInitalValuesVolt</span>= 0x5009u,<br>
+<br>
+<span class="light-red">//Power and Battery Section - Power State info</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResGetPowerStateConnection</span>= 0x500Au,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResGetPowerStateBatVolt</span>= 0x500Bu,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResGetPowerStatemAhUsed</span>= 0x500Cu,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResGetPowerStateCurrentDraw</span>= 0x500Du,<br>
+<br>
+<span class="light-red">//IMU and Mag Section – Setup and Ports Page 0x51xx series</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSendSetupPortPageData</span>= 0x5100u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResAccelCal</span>= 0x5101u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResGyroCal</span>= 0x5102u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResMagCal</span>= 0x5103u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetResetCalToDefault</span>= 0x5104u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetAngleMode</span>= 0x5105u,<br>
+<br>
+<span class="light-red">//Personalization – Home Page 0x52xx series</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResGetHomePageData</span>= 0x5200u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResGetFirmwareVersion</span>= 0x5201u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetPilotName</span>= 0x5202u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetDroneName</span>= 0x5203u,<br>
+<br>
+<span class="light-red">//PID – PID Page 0x53xx series</span><br>
+<span class="light-red">//Currently in-progress</span><br>
+<br>
+<span class="light-red">//Motors Page 0x54xx series</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResGetMotorPage</span>= 0x5400u,<br>
+<br>
+<span class="light-red">//Motor Features</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetDShotSpeed</span>= 0x5401u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetMotorStop</span>= 0x5402u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResReleaseMotorStop</span>= 0x5403u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetUARTTelemetryLineEnabled</span>= 0x5404u, <span class="light-red">//currently non functional</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetUARTTelemetryLineDisabled</span>= 0x5405u, <span class="light-red">//currently non functional</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetMotorIdleValue</span>= 0x540Eu,<br>
+<br>
+<span class="light-red">//Motor Direction</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetMotorsReversed</span>= 0x5406u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetMotorsDefault</span>= 0x5407u,<br>
+<br>
+<span class="light-red">//Motor Outputs</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetMotorOneThrottle</span>= 0x5408u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetMotorTwoThrottle</span>= 0x5409u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetMotorThreeThrottle</span>= 0x540Au,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetMotorFourThrottle</span>= 0x540Bu,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetMasterThrottle</span>= 0x540Fu,<br>
+<br>
+<span class="light-red">//Motor Control</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetMotorControlEnable</span>= 0x540Cu,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetMotorControlDisable</span>= 0x540Du,<br>
+<br>
+<span class="light-red">//Streaming 0x55xx series</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResStartQuaternionStream</span>= 0x5500u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResStopQuaternionStream</span>= 0x5501u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResStartReceiverStream</span>= 0x5502u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResStopReceiverStream</span>= 0x5503u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResStartFlightLogStream</span>= 0x5504u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResStopFlightLogStream</span>= 0x5505u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResStartERPMStream</span>= 0x5506u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResStopERPMStream</span>= 0x5507u,<br>
+<br>
+<span class="light-red">//Receiver Page 0x56xx series</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResGetReceiverPage</span>= 0x5600u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetStickMin</span>= 0x5601u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetStickCenter</span>= 0x5602u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResSetStickMax</span>= 0x5603u,<br>
+<br>
+<span class="light-red">//Firmware Unit Testing 0x57xx series</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResGetUnitTests</span>= 0x5700u,<br>
+<br>
+<span class="light-red">//Logging Page 0x58xx series</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResGetFlightLogsSize</span>= 0x5800u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResClearFlightLogs</span>= 0x5801u,
                         </div>
                     </div>
                 </div>
@@ -587,10 +469,8 @@
                 <div class="terminal">
                     <div class="terminal-body">
                         <div class="t-cmd">
-                            &emsp;&emsp;e_ErrorUknownCommand
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0xFFFFu,<br>
-                            &emsp;&emsp;e_CRCFailure
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0xFFFEu,
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ErrorUknownCommand</span>= 0xFFFFu,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_CRCFailure</span>= 0xFFFEu,
                         </div>
                     </div>
                 </div>
@@ -598,7 +478,7 @@
                 <h2 id="testing">Testing</h2>
                 <h3 id="testing-setup">Setup</h3>
                 <p>First download the most recent version of HTerm <a
-                        href="https://www.der-hammer.info/pages/terminal.html">here</a>
+                        href="https://www.der-hammer.info/pages/terminal.html">here</a>.
                     <br><br>
                     Connect one micro usb to the debug connection and another to the User micro usb port. Open the
                     .project file, comment out the CRC check, and enter
@@ -638,13 +518,15 @@
                 <div class="terminal">
                     <div class="terminal-body">
                         <div class="t-cmd">
-                            typedef enum<br>
-                            {<br>
-                            &emsp;&emsp;<span class="light-red">//handshake command</span><br>
-                            &emsp;&emsp;e_GetStreamingConnection =&emsp;&emsp;0x4000u,<br>
-                            &emsp;&emsp;e_QuaternionData
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x4001u,<br>
-                            } StreamingMessageType;
+typedef enum<br>
+{<br>
+<span class="light-red">//handshake command</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_GetStreamingConnection</span>= 0x4000u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_QuaternionData</span>= 0x4001u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ReceiverData</span>= 0x4002u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_FlightLogs</span>= 0x4003u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ERPMData</span>= 0x4004u,<br>
+} StreamingMessageType;
                         </div>
                     </div>
                 </div>
@@ -652,13 +534,15 @@
                 <div class="terminal">
                     <div class="terminal-body">
                         <div class="t-cmd">
-                            typedef enum<br>
-                            {<br>
-                            &emsp;&emsp;<span class="light-red">//handshake command</span><br>
-                            &emsp;&emsp;e_ResGetStreamingConnection =&emsp;0x2000u,<br>
-                            &emsp;&emsp;e_ResQuaternionData
-                            =&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;0x2001u,<br>
-                            } StreamingResponseMessageType;
+typedef enum<br>
+{<br>
+<span class="light-red">//handshake command</span><br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResGetStreamingConnection</span>= 0x2000u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResQuaternionData</span>= 0x2001u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResReceiverData</span>= 0x2002u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResFlightLogs</span>= 0x2003u,<br>
+&emsp;&emsp;<span style="display:inline-block;min-width:36ch">e_ResERPMData</span>= 0x2004u,<br>
+} StreamingResponseMessageType;
                         </div>
                     </div>
                 </div>
@@ -684,7 +568,6 @@
                     for seamless
                     starting and stopping of the data streaming.
                 </p>
-
 
             </section>
 

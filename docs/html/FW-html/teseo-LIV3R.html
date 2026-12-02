@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="../../components/disclaimer.js" defer></script>
+    <title>OSCAR Teseo-LIV3R Implementation</title>
+    <link rel="stylesheet" href="../../styles/main.css">
+    <link rel="stylesheet" href="../../styles/tableOfContents.css">
+</head>
+
+<body>
+    <nav>
+        <ul class="nav-links">
+            <li><a href="../../index.html"><span class="nav-dot"></span>Home</a></li>
+            <li><a href="../hardware.html"><span class="nav-dot"></span>Hardware</a></li>
+            <li><a href="../firmware.html" class="active"><span class="nav-dot"></span>Firmware</a></li>
+            <li><a href="../software.html"><span class="nav-dot"></span>Software</a></li>
+            <li><a href="../disclaimer.html"><span class="nav-dot"></span>Disclaimer</a></li>
+        </ul>
+    </nav>
+
+    <div class="page-layout">
+
+        <!-- ── Sidebar ── -->
+        <aside id="doc-sidebar">
+            <div class="sidebar-title">On this page</div>
+            <ul id="sidebar-nav"></ul>
+        </aside>
+
+        <!-- ── Main content ── -->
+        <main class="doc-content">
+
+            <h1>OSCAR Teseo-LIV3R Implementation</h1>
+
+            <section>
+
+                <h2 id="references">References</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Document</th>
+                            <th>Role</th>
+                            <th>Use it for</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Teseo-LIV3R datasheet</td>
+                            <td>Hardware</td>
+                            <td>Pinout, supply ranges, TTFF and sensitivity figures</td>
+                        </tr>
+                        <tr>
+                            <td>UM2229 Software manual</td>
+                            <td>Register map equivalent</td>
+                            <td>NMEA sentences, <code class="light-blue">$PSTM</code> commands, configuration data
+                                block (CDB) IDs</td>
+                        </tr>
+                        <tr>
+                            <td>UM2399 Binary image manual</td>
+                            <td>Firmware image</td>
+                            <td>Firmware configuration and upgrade (mostly relevant to the LIV3F flash version)</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h2 id="talker-ids">Talker IDs</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Meaning</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>GP</td>
+                            <td>GPS only</td>
+                        </tr>
+                        <tr>
+                            <td>GL</td>
+                            <td>GLONASS only</td>
+                        </tr>
+                        <tr>
+                            <td>GA</td>
+                            <td>Galileo</td>
+                        </tr>
+                        <tr>
+                            <td>GB / BD</td>
+                            <td>BeiDou</td>
+                        </tr>
+                        <tr>
+                            <td>GN</td>
+                            <td>Combined GNSS</td>
+                        </tr>
+                        <tr>
+                            <td>PSTM</td>
+                            <td>ST proprietary</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h2 id="sentences">Sentences from the Module</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Sentence</th>
+                            <th>Content</th>
+                            <th>Parsed by Driver</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>$GPGGA</td>
+                            <td>Time, position, fix quality, satellites used, HDOP, altitude</td>
+                            <td>Yes</td>
+                        </tr>
+                        <tr>
+                            <td>$GPRMC</td>
+                            <td>Time, status (A/V), position, speed, course, date</td>
+                            <td>Yes</td>
+                        </tr>
+                        <tr>
+                            <td>$GNGSA</td>
+                            <td>Fix mode (none/2D/3D), satellite IDs used</td>
+                            <td>Yes</td>
+                        </tr>
+                        <tr>
+                            <td>$GPGSV, $GLGSV</td>
+                            <td>Satellites in view: ID, elevation, signal strength</td>
+                            <td>Yes</td>
+                        </tr>
+                        <tr>
+                            <td>$GPVTG</td>
+                            <td>Course and speed</td>
+                            <td>No (RMC is used)</td>
+                        </tr>
+                        <tr>
+                            <td>$GPGLL</td>
+                            <td>Position and time</td>
+                            <td>No (GGA is used)</td>
+                        </tr>
+                        <tr>
+                            <td>$PSTMCPU</td>
+                            <td>Module CPU load</td>
+                            <td>No</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3 id="gsa-fix-mode">GSA Field 2, Fix Mode</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Value</th>
+                            <th>Meaning</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td>No fix</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td>2D fix (3 satellites)</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td>3D fix (4 or more satellites)</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h2 id="st-commands">ST Proprietary Commands</h2>
+                <p>
+                    Commands use the same <code class="light-blue">$...*XX\r\n</code> framing as NMEA. A settings
+                    change takes three commands: <strong class="emphasis">set it, save it, reboot</strong>. The module
+                    ignores any command with a wrong checksum.
+                </p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Command</th>
+                            <th>Effect</th>
+                            <th>Reply</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="light-blue">$PSTMSRR*49</code></td>
+                            <td>Full firmware reboot (software reset; replaces the RST pin)</td>
+                            <td>None</td>
+                        </tr>
+                        <tr>
+                            <td><code class="light-blue">$PSTMGPSRESET*0B</code></td>
+                            <td>Restarts the GNSS engine only; module does not reboot</td>
+                            <td>None</td>
+                        </tr>
+                        <tr>
+                            <td><code class="light-blue">$PSTMSAVEPAR*58</code></td>
+                            <td>Saves current settings to backup memory</td>
+                            <td>$PSTMSAVEPAROK</td>
+                        </tr>
+                        <tr>
+                            <td><code class="light-blue">$PSTMRESTOREPAR*11</code></td>
+                            <td>Restores factory settings</td>
+                            <td>$PSTMRESTOREPAROK</td>
+                        </tr>
+                        <tr>
+                            <td><code class="light-blue">$PSTMSETPAR,&lt;block&gt;&lt;ID&gt;,&lt;value&gt;</code></td>
+                            <td>Sets one config parameter</td>
+                            <td>$PSTMSETPAROK</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h2 id="driver-api">Driver API and Data Structure</h2>
+                <p>
+                    The driver (<code class="light-blue">TeseoLIV3R.c</code> / <code
+                        class="light-blue">.h</code>) is a non-blocking polling driver: call
+                    <code class="light-blue">GPS_Poll()</code> and <code class="light-blue">GPS_Process()</code> every
+                    pass of the main loop and read results from the global <code class="light-blue">gps_data</code>.
+                </p>
+
+                <h3 id="usage">Usage</h3>
+                <div class="terminal">
+                    <div class="terminal-body">
+                        <div class="t-cmd">
+                            GPS_Init();<br>
+                            GPS_Data_t fix = {0};<br>
+                            <br>
+                            <span class="light-red">while</span> (1)<br>
+                            {<br>
+                            &emsp;&emsp;GPS_Poll();&emsp;&emsp;&emsp;&emsp;<span class="light-red">// read one byte from
+                                USART3 if waiting; clears UART errors</span><br>
+                            &emsp;&emsp;GPS_Process();&emsp;&emsp;&emsp;<span class="light-red">// parse a completed
+                                sentence</span><br>
+                            <br>
+                            &emsp;&emsp;<span class="light-red">if</span> (GPS_GetData(&amp;fix) == 0)<br>
+                            &emsp;&emsp;{<br>
+                            &emsp;&emsp;&emsp;&emsp;<span class="light-red">// new valid position in fix.latitude /
+                                fix.longitude</span><br>
+                            &emsp;&emsp;}<br>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <p>
+                    At <code class="amber">9600 baud</code> a byte arrives about every <code class="amber">1
+                        ms</code>. <span class="light-red">Anything in the loop that blocks longer than that causes UART
+                        overruns and lost sentences.</span>
+                </p>
+
+                <h3 id="functions">Functions</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Function</th>
+                            <th>Purpose</th>
+                            <th>Returns</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="light-blue">GPS_Init()</code></td>
+                            <td>Clears driver state and flushes stale UART bytes and error flags</td>
+                            <td>0</td>
+                        </tr>
+                        <tr>
+                            <td><code class="light-blue">GPS_Poll()</code></td>
+                            <td>Reads one byte if waiting; builds lines; clears ORE/NE/FE errors</td>
+                            <td>–</td>
+                        </tr>
+                        <tr>
+                            <td><code class="light-blue">GPS_Process()</code></td>
+                            <td>Validates the checksum and parses a completed line</td>
+                            <td>–</td>
+                        </tr>
+                        <tr>
+                            <td><code class="light-blue">GPS_GetData(&amp;out)</code></td>
+                            <td>Copies <code class="light-blue">gps_data</code> when there is a new valid fix</td>
+                            <td>0 new fix, -1 none</td>
+                        </tr>
+                        <tr>
+                            <td><code class="light-blue">GPS_SoftReset()</code></td>
+                            <td>Sends <code class="light-blue">$PSTMSRR</code></td>
+                            <td>0 / -1</td>
+                        </tr>
+                        <tr>
+                            <td><code class="light-blue">GPS_SetBaudRate(baud)</code></td>
+                            <td>Sets, saves, reboots, re-inits</td>
+                            <td>0 / -1</td>
+                        </tr>
+                        <tr>
+                            <td><code class="light-blue">GPS_SetUpdateRate(hz)</code></td>
+                            <td>Sets fix rate (1, 2, 5, 10 Hz)</td>
+                            <td>0 / -1</td>
+                        </tr>
+                        <tr>
+                            <td><code class="light-blue">GPS_SendCommand(str)</code></td>
+                            <td>Sends a full command string</td>
+                            <td>0 / -1</td>
+                        </tr>
+                        <tr>
+                            <td><code class="light-blue">GPS_SendNMEA(body)</code></td>
+                            <td>Adds <code class="light-blue">$</code>, checksum and <code
+                                    class="light-blue">\r\n</code>, then sends</td>
+                            <td>0 / -1</td>
+                        </tr>
+                        <tr>
+                            <td><code class="light-blue">GPS_DebugDump()</code></td>
+                            <td>Prints raw bytes and UART error flags</td>
+                            <td>–</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3 id="gps-data-fields">GPS_Data_t Fields</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Source</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>latitude, longitude</td>
+                            <td>GGA</td>
+                            <td>Decimal degrees, only set when fix &gt; 0</td>
+                        </tr>
+                        <tr>
+                            <td>altitude</td>
+                            <td>GGA</td>
+                            <td>Meters above sea level</td>
+                        </tr>
+                        <tr>
+                            <td>speed_knots, speed_mps, course</td>
+                            <td>RMC</td>
+                            <td>Only set when status = A</td>
+                        </tr>
+                        <tr>
+                            <td>fix_quality</td>
+                            <td>GGA</td>
+                            <td>0 = none, 1 = GPS, 2 = DGPS</td>
+                        </tr>
+                        <tr>
+                            <td>fix_mode</td>
+                            <td>GSA</td>
+                            <td>1 = none, 2 = 2D, 3 = 3D</td>
+                        </tr>
+                        <tr>
+                            <td>satellites</td>
+                            <td>GGA</td>
+                            <td>Satellites used in the solution</td>
+                        </tr>
+                        <tr>
+                            <td>hdop, pdop, vdop</td>
+                            <td>GGA, GSA</td>
+                            <td>Lower is better; 99.0 = no fix</td>
+                        </tr>
+                        <tr>
+                            <td>hours … milliseconds</td>
+                            <td>GGA / RMC</td>
+                            <td>UTC; updated even without a fix</td>
+                        </tr>
+                        <tr>
+                            <td>day, month, year</td>
+                            <td>RMC</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>time_valid</td>
+                            <td>RMC date</td>
+                            <td>1 once time comes from a satellite</td>
+                        </tr>
+                        <tr>
+                            <td>sats_in_view, glo_in_view</td>
+                            <td>GSV</td>
+                            <td>GPS and GLONASS counts</td>
+                        </tr>
+                        <tr>
+                            <td>sats[], sat_count</td>
+                            <td>GSV</td>
+                            <td>Per satellite: system, ID, elevation, SNR</td>
+                        </tr>
+                        <tr>
+                            <td>snr_max</td>
+                            <td>GSV</td>
+                            <td>Strongest signal currently seen</td>
+                        </tr>
+                        <tr>
+                            <td>valid, data_ready</td>
+                            <td>GGA / RMC</td>
+                            <td>Used by <code class="light-blue">GPS_GetData()</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h2 id="testing-results">Testing Results</h2>
+                <p>
+                    The table below shows the <code class="light-blue">gps_data</code> values read in the debugger. The
+                    latitude and longitude are being read as <code class="amber">42.035</code> and <code
+                        class="amber">-93.644</code> respectively. A quick search on <a
+                        href="https://www.latlong.net/place/ames-ia-usa-11570.html">latlong.net</a> verifies that those
+                    are approximately correct for Ames, Iowa.
+                </p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Expression</th>
+                            <th>Type</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>gps_data.satellites</td>
+                            <td>uint8_t</td>
+                            <td>5 '\005'</td>
+                        </tr>
+                        <tr>
+                            <td>gps_data.sats_in_view</td>
+                            <td>uint8_t</td>
+                            <td>9 '\t'</td>
+                        </tr>
+                        <tr>
+                            <td>gps_data.hours</td>
+                            <td>uint8_t</td>
+                            <td>18 '\022'</td>
+                        </tr>
+                        <tr>
+                            <td>gps_data.minutes</td>
+                            <td>uint8_t</td>
+                            <td>43 '+'</td>
+                        </tr>
+                        <tr>
+                            <td>gps_data.latitude</td>
+                            <td>float</td>
+                            <td>42.0351791</td>
+                        </tr>
+                        <tr>
+                            <td>gps_data.longitude</td>
+                            <td>float</td>
+                            <td>-93.6440277</td>
+                        </tr>
+                        <tr>
+                            <td>gps_data.snr_max</td>
+                            <td>uint8_t</td>
+                            <td>31 '\037'</td>
+                        </tr>
+                        <tr>
+                            <td>gps_data.fix_mode</td>
+                            <td>uint8_t</td>
+                            <td>3 '\003'</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3 id="reference-coordinates">Reference Coordinates</h3>
+                <p>
+                    <strong>Ames, IA, USA:</strong> latitude and longitude coordinates are <code
+                        class="amber">42.034534, -93.620369</code>.
+                    Source: <a href="https://www.latlong.net/place/ames-ia-usa-11570.html">latlong.net</a>
+                </p>
+
+            </section>
+
+            <section>
+                <h2>Back to Firmware</h2>
+                <a href="../firmware.html" class="back-link">← Return to Firmware Overview</a>
+            </section>
+
+        </main>
+    </div>
+
+    <footer>
+        <div class="footer-brand">OSCAR <span>Docs</span></div>
+        <ul class="footer-links">
+            <li><a href="../contact.html">Contact Us</a></li>
+            <li><a href="https://sddec26-05.sd.ece.iastate.edu/">Senior Design Website</a></li>
+            <li><a href="https://github.com/gracefinger/OSCAR_Documentation.github.io">GitHub</a></li>
+        </ul>
+    </footer>
+
+    <script src="../../components/main.js"></script>
+
+</body>
+
+</html>
