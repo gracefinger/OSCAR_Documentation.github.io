@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="../../components/disclaimer.js" defer></script>
+    <title>OSCAR DPS368 Barometer</title>
+    <link rel="stylesheet" href="../../styles/main.css">
+    <link rel="stylesheet" href="../../styles/tableOfContents.css">
+</head>
+
+<body>
+    <nav>
+        <ul class="nav-links">
+            <li><a href="../../index.html"><span class="nav-dot"></span>Home</a></li>
+            <li><a href="../hardware.html"><span class="nav-dot"></span>Hardware</a></li>
+            <li><a href="../firmware.html" class="active"><span class="nav-dot"></span>Firmware</a></li>
+            <li><a href="../software.html"><span class="nav-dot"></span>Software</a></li>
+            <li><a href="../disclaimer.html"><span class="nav-dot"></span>Disclaimer</a></li>
+        </ul>
+    </nav>
+
+    <div class="page-layout">
+
+        <!-- ── Sidebar ── -->
+        <aside id="doc-sidebar">
+            <div class="sidebar-title">On this page</div>
+            <ul id="sidebar-nav"></ul>
+        </aside>
+
+        <!-- ── Main content ── -->
+        <main class="doc-content">
+
+            <h1>OSCAR DPS368 Barometer</h1>
+
+            <section>
+
+                <h2 id="device-overview">Device Overview</h2>
+                <p>
+                    The DPS368 is a high-precision digital barometric pressure and temperature sensor. It measures
+                    atmospheric pressure and temperature using a MEMS sensing element and an internal
+                    analog-to-digital converter (ADC). The sensor outputs <code class="amber">24-bit</code> digital
+                    values over an <strong class="emphasis">I²C</strong> interface.
+                </p>
+                <p>
+                    The DPS368 provides both pressure and temperature measurements, which are used together in a
+                    compensation algorithm to produce accurate pressure readings. The microcontroller communicates with
+                    the DPS368 via I²C using a configurable device address.
+                </p>
+
+                <h2 id="register-configuration">Register Configuration</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Register</th>
+                            <th>Name</th>
+                            <th>Purpose</th>
+                            <th>Setting Used</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>0x06</td>
+                            <td>PRS_CONFIG</td>
+                            <td>Pressure measurement rate and oversampling</td>
+                            <td>128 Hz, OSR 8</td>
+                        </tr>
+                        <tr>
+                            <td>0x07</td>
+                            <td>TMP_CONFIG</td>
+                            <td>Temperature measurement rate and oversampling</td>
+                            <td>128 Hz, OSR 8</td>
+                        </tr>
+                        <tr>
+                            <td>0x08</td>
+                            <td>MEAS_CONFIG</td>
+                            <td>Sensor operating mode</td>
+                            <td>Continuous pressure and temperature measurement</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3 id="prs-config">Register 0x06: PRS_CONFIG</h3>
+                <p>
+                    The PRS_CONFIG register controls the pressure measurement rate and oversampling settings. In this
+                    implementation, the register is configured to:
+                </p>
+                <ul>
+                    <li><strong>Measurement Rate:</strong> <code class="amber">128 Hz</code></li>
+                    <li><strong>Oversampling Rate (OSR):</strong> <code class="amber">8</code></li>
+                </ul>
+                <p>
+                    This configuration provides a balance between fast response time and acceptable noise levels. Lower
+                    oversampling reduces latency, which is beneficial for real-time applications, but increases
+                    measurement noise.
+                </p>
+
+                <h3 id="tmp-config">Register 0x07: TMP_CONFIG</h3>
+                <p>
+                    The TMP_CONFIG register controls the temperature sensor measurement rate and oversampling
+                    settings. The same configuration as the pressure sensor is applied:
+                </p>
+                <ul>
+                    <li><strong>Measurement Rate:</strong> <code class="amber">128 Hz</code></li>
+                    <li><strong>Oversampling Rate (OSR):</strong> <code class="amber">8</code></li>
+                </ul>
+                <p>
+                    Temperature measurements are used internally to compensate for pressure readings. Matching the
+                    pressure and temperature rates ensures synchronized data for accurate compensation.
+                </p>
+
+                <h3 id="meas-config">Register 0x08: MEAS_CONFIG</h3>
+                <p>
+                    The MEAS_CONFIG register controls the sensor operating mode. In this implementation, continuous
+                    pressure and temperature measurement are enabled. This places the device into background
+                    measurement mode, where:
+                </p>
+                <ul>
+                    <li>Measurements are performed automatically.</li>
+                    <li>Results are continuously updated in output registers.</li>
+                </ul>
+                <p>This eliminates the need for manual triggering and simplifies data acquisition.</p>
+
+                <h2 id="initialization">Sensor Initialization Procedure</h2>
+                <p>
+                    The initialization sequence ensures that the DPS368 is properly connected, reset, and configured
+                    before measurements begin.
+                </p>
+
+                <h3 id="device-verification">Device Verification</h3>
+                <p>
+                    The initialization begins by reading the CHIP_ID register. The expected value is <code
+                        class="amber">0x10</code>. <span class="light-red">If the returned value does not match, the
+                        initialization fails.</span>
+                </p>
+
+                <h3 id="soft-reset">Soft Reset</h3>
+                <p>
+                    After verifying communication, the device is reset to ensure it starts from a known configuration
+                    state. The reset command clears any previous configuration settings and returns the internal
+                    registers to their default values. Following the reset command, a short delay is applied to allow
+                    the internal measurement circuitry to stabilize before additional configuration registers are
+                    written. Resetting the device ensures that previous configuration states or communication errors do
+                    not affect the initialization process.
+                </p>
+
+                <h3 id="calibration-coefficients">Calibration Coefficient Retrieval</h3>
+                <p>
+                    The DPS368 contains factory-programmed calibration coefficients stored in internal registers. These
+                    coefficients are required to convert raw ADC values into accurate pressure and temperature
+                    measurements. The firmware:
+                </p>
+                <ol class="numbered-list">
+                    <li>Waits for the coefficient ready flag.</li>
+                    <li>Reads <code class="amber">18 bytes</code> from the coefficient registers.</li>
+                    <li>Extracts individual coefficients using bit manipulation.</li>
+                    <li>Applies sign extension to convert values into signed integers.</li>
+                </ol>
+                <p>
+                    <strong>Correct extraction of these coefficients is critical</strong>, as they are used in the
+                    compensation equations.
+                </p>
+
+                <h3 id="sensor-configuration">Sensor Configuration</h3>
+                <p>After the calibration coefficients are retrieved, the sensors are configured:</p>
+                <ul>
+                    <li>The pressure sensor is configured via PRS_CONFIG.</li>
+                    <li>The temperature sensor is configured via TMP_CONFIG.</li>
+                </ul>
+                <p>The selected configuration prioritizes:</p>
+                <ul>
+                    <li>Fast update rate</li>
+                    <li>Reduced latency for real-time systems</li>
+                </ul>
+
+                <h3 id="continuous-measurement">Continuous Measurement Mode</h3>
+                <p>The final step enables continuous measurement mode using the MEAS_CONFIG register. In this mode:</p>
+                <ul>
+                    <li>The sensor continuously performs pressure and temperature conversions.</li>
+                    <li>New data is automatically written to the output registers.</li>
+                    <li>The microcontroller only needs to read the latest values.</li>
+                </ul>
+                <p>This approach simplifies firmware design and ensures consistent data availability.</p>
+
+                <h2 id="data-acquisition">Pressure and Temperature Data Acquisition</h2>
+
+                <h3 id="raw-data-reading">Raw Data Reading</h3>
+                <p>Pressure and temperature data are stored as:</p>
+                <ul>
+                    <li>24-bit values</li>
+                    <li>Spread across three consecutive registers each</li>
+                </ul>
+                <p>
+                    The firmware reads <code class="amber">3 bytes</code> for pressure and <code class="amber">3
+                        bytes</code> for temperature. These values represent raw ADC outputs.
+                </p>
+
+                <h3 id="sign-extension">Data Formatting and Sign Extension</h3>
+                <p>
+                    The raw values are combined into 24-bit integers. Because the data is stored as signed 24-bit
+                    values, sign extension is required to correctly represent negative numbers. This is done by:
+                </p>
+                <ul>
+                    <li>Checking the most significant bit (bit 23).</li>
+                    <li>Adjusting the value if the sign bit is set.</li>
+                </ul>
+                <p><span class="light-red">Without this step, measurements would be incorrect.</span></p>
+
+                <h3 id="scaling-compensation">Scaling and Compensation</h3>
+                <p>
+                    The raw ADC values are scaled using a factor determined by the oversampling rate. For <code
+                        class="amber">OSR = 8</code>:
+                </p>
+                <p style="text-align: center;">
+                    <code class="light-blue">Scale Factor = 786432</code>
+                </p>
+                <p>Scaled values are then used in compensation equations provided in the datasheet.</p>
+
+                <h4 id="temperature-calculation">Temperature Calculation</h4>
+                <p class="light-blue" style="text-align: center;">
+                    T = c0 &times; 0.5 + c1 &times; T<sub>raw_sc</sub>
+                </p>
+
+                <h4 id="pressure-calculation">Pressure Calculation</h4>
+                <div class="terminal">
+                    <div class="terminal-body">
+                        <div class="t-cmd">
+                            P = c00 + Praw_sc * (c10 + Praw_sc * (c20 + Praw_sc * c30))<br>
+                            &emsp;&emsp;+ Traw_sc * c01 + Traw_sc * Praw_sc * (c11 + Praw_sc * c21)
+                        </div>
+                    </div>
+                </div>
+                <p>These equations correct sensor nonlinearity and environmental effects.</p>
+
+                <h2 id="altitude-calculation">Pressure and Altitude Calculation</h2>
+                <p>
+                    The compensated pressure value (in Pascals) can be used to estimate altitude. The standard
+                    barometric formula is:
+                </p>
+                <p class="light-blue" style="text-align: center;">
+                    h = 44330 &times; (1 − (P / P<sub>0</sub>)<sup>1/5.255</sup>)
+                </p>
+                <p>Where:</p>
+                <ul>
+                    <li><strong>P</strong> = measured pressure</li>
+                    <li><strong>P<sub>0</sub></strong> = reference pressure at sea level</li>
+                </ul>
+                <p>
+                    In drone applications, relative altitude is typically determined by recording the pressure at
+                    takeoff and comparing subsequent measurements.
+                </p>
+
+            </section>
+
+            <section>
+                <h2>Back to Firmware</h2>
+                <a href="../firmware.html" class="back-link">← Return to Firmware Overview</a>
+            </section>
+
+        </main>
+    </div>
+
+    <footer>
+        <div class="footer-brand">OSCAR <span>Docs</span></div>
+        <ul class="footer-links">
+            <li><a href="../contact.html">Contact Us</a></li>
+            <li><a href="https://sddec26-05.sd.ece.iastate.edu/">Senior Design Website</a></li>
+            <li><a href="https://github.com/gracefinger/OSCAR_Documentation.github.io">GitHub</a></li>
+        </ul>
+    </footer>
+
+    <script src="../../components/main.js"></script>
+
+</body>
+
+</html>
