@@ -37,520 +37,1786 @@
 
             <section>
 
-                <h2 id="absolute-system-limits">Absolute System Limits</h2>
-
-                <h3 id="voltage">Voltage</h3>
-                <p>This Electronic Speed Controller (ESC) is designed to function with a 4S (4 LiPo battery cells in
-                    series) with a voltage that ranges from
-                    <code class="amber">16.8V - 12V</code> during a full battery's charge cycle. The motors turning and
-                    stopping can create <strong class="light-red">transient voltage spikes</strong> that are
-                    <code class="amber">50-100%</code> more than the nominal voltage if transient suppression isn't
-                    accounted for.
-                </p>
-
-                <h3 id="current">Current</h3>
-                <p>The current motors that we have have a maximum current of 35A per motor. We would like to have
-                    support for a wide range of motor
-                    options. The high end of the 4S motor options are <strong class="emphasis">50A</strong> motors so
-                    this is what we have designed for.
-                    This 50A is only at 100% throttle bursts with regular 50% throttle (typical operation) being about
-                    35% of this or about 20A.</p>
-
-                <h3 id="communication-protocol">Communication Protocol</h3>
-                <p>For communicating between the flight controller and ESCs, most modern ESCs support digital
-                    communication instead of just
-                    analog. This is since it is less sensitive to noise which the ESCs generate excess amounts of. We
-                    have chosen to design
-                    around the digital protocol called DSHOT, specifically <strong class="emphasis">DSHOT600</strong>.
-                    This protocol also supports bidirectional communication
-                    so we can send back sensor information to the flight controller from the ESC. For ESC to gate driver
-                    communication we will
-                    use simple PWM signals. These PWM signals can range from <code class="amber">16-48kHz</code>.</p>
-
-                <h3 id="firmware">Firmware</h3>
-                <p>We would like to create our own custom firmware to communicate with the Flight Controller and command
-                    motors.
-                    However, we have also designed compatibility with an alternative open source firmware called <strong
-                        class="emphasis">AM32</strong> which is designed
-                    to run on 32-bit ARM processors like the ones in the STM microcontrollers we have designed for.</p>
-
-                <h3 id="motor-driving-technique">Motor Driving Technique</h3>
-                <p>For our design, we have chosen to drive the motors with a <strong class="emphasis">6-step trapezoidal
-                        commutation</strong> technique. This technique is
-                    simple yet effective for high speed motor control. In 6-step commutation, two phases are energized
-                    at a time leaving
-                    the third phase floating which can be used to measure the phase of the motor in its rotation. This
-                    will be done using a
-                    back-emf (electromotive force) detection network and comparators on the microcontroller to detect
-                    each motor commutation.</p>
-
-                <h3 id="size">Size</h3>
-                <p>The size of our ESC board is determined by the size of our quadcopter frame. We would like to keep
-                    this working with a 5
-                    inch drone. This limits the maximum size of each board to about <code class="amber">50x50mm</code>.
-                    This size is so restrictive with our manufacturing
-                    capabilities that we have chosen to put just two motor control circuits on each ESC board. Two
-                    boards total with two ESCs on
-                    each gets us our 4 motors.</p>
-
-                <h3 id="connections-outputs">Connections &amp; Outputs</h3>
-                <p>We need to connect three wires per motor (one per phase), two battery leads (positive and ground), a
-                    programming
-                    connection per microcontroller (SWDIO/SWCLK for both), and a connection to the flight controller.
-                    The flight
-                    controller will need to share power from the battery which is connected to the ESC boards. We have
-                    chosen to make
-                    one of the ESC boards connect its voltage regulator to the flight controller. This voltage will need
-                    to support the
-                    entire flight controller circuitry as well as any peripherals (Video transmitter, GPS board, IMU,
-                    etc.). We will still
-                    use a separate 3.3v regulator on the flight controller so that it can support USB power as well.</p>
-
-                <h2 id="block-by-block-verification">Block-by-block Verification</h2>
-
-                <h3 id="microcontroller-communication">Microcontroller &amp; Communication</h3>
-                <p>We chose the <strong class="emphasis">STM32G071</strong> as our ESC microcontroller since it is a
-                    32-bit microcontroller that is supported by the AM32 firmware.
-                    The specific package we chose was the STM32G071KBU3 which is a 32 pin, UFQFPN - Ultra-thin
-                    Fine-pitch Quad Flat No-lead
-                    package. This package is incredibly small but still possible for us to design with by using a PCB
-                    stencil and a reflow oven.
-                    This small package will give us more room to route inside our small <code
-                        class="amber">50x50mm</code> design. This design also features a working
-                    temperature range of <code class="amber">-40°C ~ 125°C</code>. The higher temperature range will
-                    extend the MCU lifespan if temperatures rise to the
-                    upper ranges from the high current on the board.</p>
-
-                <h3 id="mosfets">MOSFETs</h3>
-                <p>The MOSFET needs a V<sub>DSS</sub> that exceeds the battery voltage plus any transient spikes. If our
-                    battery voltage is 16.8v,
-                    a safe V<sub>DSS</sub> would be <code class="amber">30v or greater</code>. The chosen MOSFETs have a
-                    V<sub>DSS</sub> of <strong class="emphasis">40v</strong>. The next important
-                    specification is the R<sub>DS(on)</sub> which should be <code
-                        class="amber">as low as possible ideally below 2m&#x2126;</code>. This is critical because
-                    <code class="light-blue">P<sub>loss</sub> = I² × R<sub>DS(on)</sub></code> and I could be as high as
-                    50A bursts. The MOSFET, <strong class="emphasis">STL165N4F8AG</strong> by Infineon,
-                    is rated to handle 150A and the PowerFlat™ 5x6 package that it comes in is able to handle the ≈ 2.5W
-                    of 30A
-                    continuous current draw. The R<sub>DS(on)</sub> typical value is 2.2m&#x2126; when in the range of
-                    <code class="amber">8-10V</code> as can be seen in
-                    figure 1. <span class="light-red">It is important that our PCB design is able to pull as much heat
-                        away from these MOSFETs as possible to
-                        keep them from overheating at high currents.</span>
-                </p>
+                <p>Electronic Speed Controller Design Justification Document<br>
+                    Collin Van Weelden, Matthew Smith &mdash; 29 November 2026</p>
                 <figure>
-                    <img src="../../HardwareImages/ESC/figure1.png"
-                        alt="Typical On-Resistance vs. Gate Voltage (from ST)">
-                    <figcaption>Figure 1: Typical On-Resistance vs. Gate Voltage (from ST)</figcaption>
-                </figure>
-                <p>The last consideration is the gate charge Q<sub>G</sub>. A smaller gate charge results in faster
-                    switching and less switching loss
-                    (heat generated during the transition from off to on and vice-versa). The gate charge at <code
-                        class="amber">8-10v 
-                    V<sub>GS</sub></code> and 20V V<sub>DD</sub> is about 25 nC which is very low for a mosfet of this
-                    current rating.
-                    This will allow us to get quick, <code class="amber">sub 100ns</code> switching speed on our
-                    MOSFETs.</p>
-                <figure>
-                    <img src="../../HardwareImages/ESC/figure2.png" alt="Typical Gate Charge Characteristics (from ST)">
-                    <figcaption>Figure 2: Typical Gate Charge Characteristics (from ST)</figcaption>
+                    <img src="../../HardwareImages/ESC/oscarRevImages.png"
+                        alt="OSCAR ESC Rev 1.0, top and bottom (3D render from the KiCad design)">
+                    <figcaption>OSCAR ESC Rev 1.0, top and bottom (3D render from the KiCad design)</figcaption>
                 </figure>
 
-                <h3 id="gate-drivers">Gate Drivers</h3>
+                <h2 id="front-matter">Front Matter</h2>
 
-                <h4 id="3-phase-gate-driver-ic">3-phase gate driver IC</h4>
-                <p>For powering each of the brushless DC (BLDC) motors we will need to generate three phases. Each of
-                    these phases will need MOSFETs
-                    that connect to both a high (+Batt) and low (GND) power rail. In order to switch the MOSFETs
-                    efficiently,
-                    the gate voltage needs to be a certain voltage above the source. <span class="light-red">The
-                        microcontroller will only generate 3.3V signals </span>
-                    which is not a large enough voltage to switch the MOSFETs efficiently. To generate these six
-                    amplified signals
-                    (one for each MOSFET) we will need to use a 3-phase gate driver IC. Our main considerations for our
-                    gate drivers are power
-                    dissipation, peak current sink/source, shoot-through prevention, bootstrap component choice, and
+                <h3 id="version-change-register">Version Change Register</h3>
+                <p><strong>Table 1: Version change register</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Version</th>
+                            <th>Revision Date</th>
+                            <th>Changes, Reasons and Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Draft 0.1</td>
+                            <td></td>
+                            <td>Initial draft for Rev 1.0 of the ESC board</td>
+                        </tr>
+                        <tr>
+                            <td>Draft 0.2</td>
+                            <td>29 November 2026</td>
+                            <td>Restructured to match the FC document; corrected errors; added the block diagram,
+                                electrical limits, power budget, connectors, layout, ordering, bring-up and testing
+                                sections</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3 id="intent">Intent</h3>
+                <p>This document is the design justification for Rev 1.0 of the OSCAR Electronic Speed Controller (ESC)
+                    PCB. For each block it records the part that was selected, why it was selected, and the datasheet
+                    specifications. It is written to be read alongside the Flight Controller (FC) and GNSS Design
+                    Justification Documents [<a href="#ref-1">1</a>], [<a href="#ref-2">2</a>].</p>
+                <p>The document is paired with the schematic, BOM, and KiCad project files [<a href="#ref-3">3</a>]. <span
+                        class="light-red">Where this document and the schematic disagree, the schematic is
+                        authoritative for what is fabricated</span>; this document captures the reasoning at the time of
+                    design. Known differences between the schematic, the BOM and the built boards are listed in
+                    <a href="#known-issues">Section 1.4</a>.</p>
+
+                <h3 id="use-restrictions">Use Restrictions and Disclaimer</h3>
+                <p>This project is released under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+                    International license (CC BY-NC-SA 4.0). The full license text is available at <a
+                        href="https://creativecommons.org/licenses/by-nc-sa/4.0/">creativecommons.org</a>.</p>
+                <p>The license has three conditions. You must credit the original authors if you use or build on this
+                    work. You cannot use it commercially. And if you modify it, your version has to carry the same
+                    license so it stays open. Additionally, this design is for civilian research and education. We did
+                    not build it to be used in weapons, targeting systems, or anything designed for malicious intent. If
+                    that is your intended use, you do not have permission to use this work.</p>
+
+                <h3 id="glossary">Glossary</h3>
+                <p><strong>Table 2: Glossary</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Term</th>
+                            <th>Definition</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>6-step (trapezoidal) commutation</td>
+                            <td>A BLDC drive method that energizes two of the three motor phases at a time and steps
+                                through six combinations per electrical revolution.</td>
+                        </tr>
+                        <tr>
+                            <td>AM32</td>
+                            <td>Open-source ESC firmware for 32-bit Arm microcontrollers, including the STM32G071.</td>
+                        </tr>
+                        <tr>
+                            <td>Back-EMF (BEMF)</td>
+                            <td>The voltage a spinning motor generates in its windings; on the floating phase it is
+                                used to find the rotor position.</td>
+                        </tr>
+                        <tr>
+                            <td>BLDC</td>
+                            <td>Brushless DC motor.</td>
+                        </tr>
+                        <tr>
+                            <td>Bootstrap capacitor</td>
+                            <td>A capacitor that is charged while the low-side MOSFET is on and then supplies the
+                                high-side gate drive above the phase voltage.</td>
+                        </tr>
+                        <tr>
+                            <td>Clamping voltage</td>
+                            <td>The voltage across a TVS diode while it conducts its rated peak pulse current.</td>
+                        </tr>
+                        <tr>
+                            <td>Dead time</td>
+                            <td>A short delay between turning one MOSFET of a half-bridge off and the other on, so both
+                                are never on together.</td>
+                        </tr>
+                        <tr>
+                            <td>DShot (DShot600)</td>
+                            <td>A digital motor-command protocol from the FC to the ESC; DShot600 sends 16-bit frames
+                                at 600 kbit/s with a checksum.</td>
+                        </tr>
+                        <tr>
+                            <td>ESC / FC / GNSS board</td>
+                            <td>The Electronic Speed Controller, the Flight Controller and the GNSS Receiver board, the
+                                three custom boards in the OSCAR stack.</td>
+                        </tr>
+                        <tr>
+                            <td>ESC board / ESC channel</td>
+                            <td>One ESC board carries two ESC channels; each channel drives one motor. Two boards drive
+                                the four motors.</td>
+                        </tr>
+                        <tr>
+                            <td>ESR / ESL</td>
+                            <td>Equivalent series resistance and equivalent series inductance of a capacitor.</td>
+                        </tr>
+                        <tr>
+                            <td>GVDD</td>
+                            <td>The gate driver's supply input; on this board, the +10V rail.</td>
+                        </tr>
+                        <tr>
+                            <td>Half-bridge</td>
+                            <td>A high-side and a low-side MOSFET in series between the supply and ground, with the
+                                motor phase at their midpoint.</td>
+                        </tr>
+                        <tr>
+                            <td>LDO</td>
+                            <td>Low-dropout linear regulator.</td>
+                        </tr>
+                        <tr>
+                            <td>Ohmic (triode) region</td>
+                            <td>The MOSFET operating region in which it is fully on and behaves like a small resistance,
+                                R<sub>DS(on)</sub>.</td>
+                        </tr>
+                        <tr>
+                            <td>PWM</td>
+                            <td>Pulse-width modulation.</td>
+                        </tr>
+                        <tr>
+                            <td>R<sub>DS(on)</sub></td>
+                            <td>The drain-to-source resistance of a MOSFET when it is fully on.</td>
+                        </tr>
+                        <tr>
+                            <td>Shunt resistor</td>
+                            <td>A low-value resistor in the current path whose voltage drop is used to measure current.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Solder bridge</td>
+                            <td>Two pads joined with solder to connect a regulator output to its loads; left open
+                                during bring-up.</td>
+                        </tr>
+                        <tr>
+                            <td>Stand-off voltage (V<sub>RWM</sub>)</td>
+                            <td>The highest steady voltage a TVS diode can see without conducting.</td>
+                        </tr>
+                        <tr>
+                            <td>SWD</td>
+                            <td>Serial Wire Debug, Arm's two-wire (clock and data) debug and programming interface.</td>
+                        </tr>
+                        <tr>
+                            <td>Thermal relief</td>
+                            <td>Narrow copper spokes that connect a pad to a copper pour, which make soldering easier
+                                but limit current and heat flow.</td>
+                        </tr>
+                        <tr>
+                            <td>&theta;<sub>JA</sub></td>
+                            <td>Junction-to-ambient thermal resistance: the temperature rise per watt from a part's die
+                                to its surroundings.</td>
+                        </tr>
+                        <tr>
+                            <td>TVS diode</td>
+                            <td>A diode that stays off at normal voltage and conducts to ground when a transient pushes
+                                the line past its breakdown voltage.</td>
+                        </tr>
+                        <tr>
+                            <td>UVLO</td>
+                            <td>Undervoltage lockout: a circuit that turns a part off when its supply is too low to work
+                                correctly.</td>
+                        </tr>
+                        <tr>
+                            <td>VTX</td>
+                            <td>Video transmitter; powered from the ESC's +10V rail through the FC.</td>
+                        </tr>
+                        <tr>
+                            <td>Zero-crossing point (ZCP)</td>
+                            <td>The moment the floating phase's back-EMF crosses the motor's neutral-point voltage.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- ═════════════ 1. HIGH LEVEL OVERVIEW ═════════════ -->
+                <h2 id="high-level-overview">1. High Level Overview</h2>
+
+                <h3 id="description-of-project">1.1 Description of Project</h3>
+                <p>The OSCAR platform is a senior design project developing a custom flight stack from the board level
+                    up. This document covers the Electronic Speed Controller (ESC), one of three custom PCBs in the
+                    stack alongside the Flight Controller (FC) and the Global Navigation Satellite System (GNSS)
+                    Receiver board. The ESC turns the FC's motor commands into three-phase power for the brushless
+                    motors.</p>
+                <p>Each ESC board has two independent channels, so two boards drive the four motors. Each channel uses
+                    an STM32G071 microcontroller [<a href="#ref-4">4</a>], a DRV8300U three-phase gate driver [<a href="#ref-5">5</a>] and six STL165N4F8AG
+                    MOSFETs [<a href="#ref-6">6</a>], and finds the rotor position from the motor's back-EMF, so the motors need no
+                    position sensors. The board runs from a 4S LiPo battery and receives DShot600 commands from the FC.
+                    One of the two boards also supplies 10 V to the FC.</p>
+
+                <h3 id="block-diagram">1.2 Block Diagram</h3>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure1.png" alt="ESC block diagram for one board">
+                    <figcaption>Figure 1: ESC block diagram for one board. Solid lines are signals and dashed lines are
+                        power</figcaption>
+                </figure>
+                <p>Figure 1 shows one board at block level; the shaded area is the ESC board, and channel 2 repeats
+                    channel 1.</p>
+                <p><strong>Power.</strong> The battery feeds the board through the battery input, which carries the TVS
+                    diode and input capacitors. A 10 V buck regulator supplies the gate drivers and a 3.3 V linear
+                    regulator, which supplies the microcontrollers. On one of the two boards, the 10 V rail also
+                    supplies the FC.</p>
+                <p><strong>Motor channel.</strong> The microcontroller receives its DShot command from the FC and
+                    drives the gate driver with six PWM signals. The gate driver switches the six MOSFETs that drive the
+                    motor. Back-EMF dividers bring the phase voltages back to the microcontroller for commutation
+                    timing.</p>
+
+                <h3 id="operating-principle">1.3 Operating Principle</h3>
+                <p><strong>Motor drive.</strong> The ESC drives each motor with <strong class="emphasis">6-step
+                        trapezoidal commutation</strong>: two phases are driven at a time and the third floats. The
+                    back-EMF on the floating phase shows the rotor position, which the microcontroller uses to time each
+                    commutation step (<a href="#back-emf-detection">Section 3.7.1</a>). The method is simple and works
+                    well at the high speeds of drone motors.</p>
+                <p><strong>Motor commands.</strong> The FC sends motor commands with <strong
+                        class="emphasis">DShot600</strong>, a digital protocol that needs no throttle calibration,
+                    carries a checksum and is less sensitive to the electrical noise ESCs generate than older
+                    pulse-width protocols.</p>
+                <p><strong>Firmware.</strong> The board runs the team's custom ESC firmware. It is also compatible with
+                    <strong class="emphasis">AM32</strong> [<a href="#ref-7">7</a>], an open-source ESC firmware that supports the
+                    STM32G071.</p>
+
+                <h3 id="known-issues">1.4 Known Issues and Future Improvements</h3>
+                <ul>
+                    <li><strong>Current sensing:</strong> the current-sense amplifier inputs are rated 26 V absolute
+                        maximum, below the 30 V design transient, and have no extra protection (<a
+                            href="#current-sensing">Section 3.7.2</a>).</li>
+                    <li><strong>Part substitutions:</strong> the boards were built with STM32G071KBU6 microcontrollers
+                        (85 °C) and DRV8300UDRGER gate drivers because the designed STM32G071KBU3 (125 °C) and
+                        DRV8300DRGER were out of stock. The schematic still lists the original parts.</li>
+                    <li><strong>Silkscreen:</strong> the 10 V pin and the 10 V solder bridge are labeled "8V8".</li>
+                    <li><strong>Gate-driver supply capacitor:</strong> the 1 µF, 25 V gate-driver supply capacitors keep
+                        only about 0.39 µF at 10 V, below the recommended 10 times the bootstrap capacitor; use a part
+                        that keeps 1 µF at 10 V (<a href="#bootstrap-capacitor">Section 3.4.2</a>).</li>
+                    <li><strong>Passives:</strong> use 0603 instead of 0402 where space allows; 0402 made hand assembly
+                        difficult.</li>
+                    <li><strong>Double-sided assembly:</strong> reflowing both sides has since worked on another OSCAR
+                        board, so the next revision can use the back side too. That frees room on top for silkscreen
+                        reference designators, cleaner routing and test points.</li>
+                    <li><strong>3.3 V injection:</strong> add a 3.3 V input so the microcontrollers can be flashed with
+                        the battery disconnected, so the motors cannot spin during flashing.</li>
+                    <li><strong>Naming:</strong> match the net and connector naming used on the FC and GNSS boards.</li>
+                    <li><strong>Layers:</strong> 6 layers would make routing easier and allow a separate power plane for
+                        each motor channel, if the budget allows.</li>
+                    <li><strong>Per-motor current sensing:</strong> a current sensor per motor is not needed to drive
+                        the motors, and one board-level sensor would cover battery monitoring. Per-motor sensing is kept
+                        because it helps with troubleshooting and control work.</li>
+                </ul>
+
+                <h3 id="scope">1.5 Scope</h3>
+                <p>This document is a block-by-block design justification for Rev 1.0 of the ESC. It covers:</p>
+                <ul>
+                    <li>Absolute limits and power budget (<a href="#absolute-system-limits">Section 2</a>)</li>
+                    <li>Connectors, microcontroller, MOSFETs and gate drivers (Sections 3.1 to 3.4)</li>
+                    <li>Power regulation, transient suppression and sensing (Sections 3.5 to 3.7)</li>
+                    <li>Layout, and ordering and assembly (<a href="#layout-overview">Section 4</a> and <a
+                            href="#ordering-and-assembly">Section 5</a>)</li>
+                    <li>Bring-up, the thermal and current bench test, and flight temperature projections (<a
+                            href="#bring-up-and-testing">Section 6</a>)</li>
+                </ul>
+                <p>The FC and the GNSS board are covered in their own documents. Firmware is out of scope.</p>
+
+                <!-- ═════════════ 2. ABSOLUTE SYSTEM LIMITS ═════════════ -->
+                <h2 id="absolute-system-limits">2. Absolute System Limits</h2>
+
+                <h3 id="size-and-mounting">2.1 Size and Mounting</h3>
+                <p>The board outline is <code class="amber">60 &times; 68.1 mm</code>, including the tab that carries
+                    the battery pads. Four M2 mounting holes sit on a <code class="amber">50 &times; 50 mm</code>
+                    square, the same pattern as the FC and the GNSS board [<a href="#ref-1">1</a>], so the boards stack directly. FPV
+                    stacks are usually named by their hole spacing, so this is a 50 &times; 50 mm stack.</p>
+
+                <h3 id="electrical-limits">2.2 Electrical Limits</h3>
+                <p>The table lists the design limits and the most restrictive rating on each rail.</p>
+                <p><strong>Table 3: Electrical limits</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Min</th>
+                            <th>Typ</th>
+                            <th>Max</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Battery input</td>
+                            <td>12.0 V</td>
+                            <td>14.8 V</td>
+                            <td>16.8 V</td>
+                        </tr>
+                        <tr>
+                            <td>Battery transient</td>
+                            <td></td>
+                            <td></td>
+                            <td>30 V</td>
+                        </tr>
+                        <tr>
+                            <td>Current-sense amplifier input (absolute max)</td>
+                            <td></td>
+                            <td></td>
+                            <td>26 V</td>
+                        </tr>
+                        <tr>
+                            <td>Motor current per channel</td>
+                            <td></td>
+                            <td>30 A</td>
+                            <td>50 A (burst)</td>
+                        </tr>
+                        <tr>
+                            <td>+10V rail</td>
+                            <td>9.72 V</td>
+                            <td>10.0 V</td>
+                            <td>10.29 V</td>
+                        </tr>
+                        <tr>
+                            <td>+10V output current</td>
+                            <td></td>
+                            <td></td>
+                            <td>2 A</td>
+                        </tr>
+                        <tr>
+                            <td>Gate driver supply</td>
+                            <td>8.7 V</td>
+                            <td>10 V</td>
+                            <td>20 V</td>
+                        </tr>
+                        <tr>
+                            <td>+3V3 rail</td>
+                            <td>3.27 V</td>
+                            <td>3.30 V</td>
+                            <td>3.33 V</td>
+                        </tr>
+                        <tr>
+                            <td>+3V3 load</td>
+                            <td></td>
+                            <td></td>
+                            <td>100 mA</td>
+                        </tr>
+                        <tr>
+                            <td>PWM frequency</td>
+                            <td>24 kHz</td>
+                            <td></td>
+                            <td>48 kHz</td>
+                        </tr>
+                        <tr>
+                            <td>Board temperature</td>
+                            <td></td>
+                            <td></td>
+                            <td>85 °C</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p>Battery spikes come from the motor and wiring inductance during commutation and braking. Bench
+                    measurements on a 4S ESC show <strong class="light-red">braking spikes of about 30 V</strong> on the
+                    battery leads, roughly twice the battery voltage [<a href="#ref-8">8</a>], so the design allows for 30 V.</p>
+
+                <h3 id="power-budget">2.3 Power Budget</h3>
+                <p>The 10 V buck regulator supplies both gate drivers and the 3.3 V regulator on its own board. On ESC
+                    board 1 it also supplies the FC and, through the FC, the video transmitter (VTX). The calculation is
+                    in <code class="light-blue">OSCAR_ESC_Computations.xlsx</code> [<a href="#ref-9">9</a>]; Table 4 summarizes it. Motor
+                    current is not part of this budget.</p>
+                <p><strong>Table 4: Load on the 10 V regulator, per ESC board</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Load</th>
+                            <th>Typical (mA)</th>
+                            <th>Maximum (mA)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Gate drivers (both channels)</td>
+                            <td>4.3</td>
+                            <td>8.2</td>
+                        </tr>
+                        <tr>
+                            <td>3.3 V regulator input</td>
+                            <td>39.0</td>
+                            <td>43.6</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Total, ESC board 2 (no FC feed)</strong></td>
+                            <td>43.4</td>
+                            <td>51.8</td>
+                        </tr>
+                        <tr>
+                            <td>VTX</td>
+                            <td>250</td>
+                            <td>600</td>
+                        </tr>
+                        <tr>
+                            <td>FC 5 V regulator input</td>
+                            <td>121.6</td>
+                            <td>139.8</td>
+                        </tr>
+                        <tr>
+                            <td>FC 3.3 V regulator input</td>
+                            <td>146.8</td>
+                            <td>230.8</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Total, ESC board 1 (feeds the FC)</strong></td>
+                            <td>561.7</td>
+                            <td>1022.4</td>
+                        </tr>
+                        <tr>
+                            <td>Share of the 2 A rating</td>
+                            <td>28%</td>
+                            <td>51%</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p>On ESC board 1 the regulator carries at most about <code class="amber">1.02 A</code>, 51% of its 2 A
+                    rating. The FC's draw is converted from its 5 V and 3.3 V rail loads in <code
+                        class="light-blue">OSCAR_Computations.xlsx</code> [<a href="#ref-10">10</a>], assuming 85% efficiency for the FC's
+                    regulators. The regulator's temperature matters more than its current rating: at full load it
+                    dissipates about 1.1 W, which has not been measured (<a href="#remaining-tests">Section 6.5</a>).
+                </p>
+                <p>The 3.3 V regulator supplies about 33 mA typical and 38 mA maximum, mostly to the two
+                    microcontrollers, and dissipates about 0.3 W.</p>
+
+                <!-- ═════════════ 3. BLOCK BY BLOCK ═════════════ -->
+                <h2 id="block-by-block-verification">3. Block by Block Verification</h2>
+                <p>Reference designators and net names follow the Rev 1.0 schematic. Where a part appears in both
+                    channels, the channel 1 designator is given first.</p>
+
+                <h3 id="connectors-and-pinouts">3.1 Connectors and Pinouts</h3>
+                <p>Each ESC board has two battery pads (+BATT and GND, with TVS diode D4 across them), six motor phase
+                    pads (three per channel), one 2-pin SWD header per microcontroller (J1 for U3, J2 for U2) and one
+                    5-pin, 2.54 mm header (J3) to the FC. The SWD headers carry only SWCLK and SWDIO; the probe's ground
+                    connects through the battery pads or J3.</p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure2.png" alt="FC connector (J3) and SWD headers (J1, J2)">
+                    <figcaption>Figure 2: FC connector (J3) and SWD headers (J1, J2)</figcaption>
+                </figure>
+                <p><strong>Table 5: J3, FC connector (ESC board 1 mates with FC J1, ESC board 2 with FC J2, through a
+                        custom cable)</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Pin</th>
+                            <th>Net</th>
+                            <th>Direction (from the ESC)</th>
+                            <th>ESC board 1 to FC J1</th>
+                            <th>ESC board 2 to FC J2</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td>+10V</td>
+                            <td>Out (power)</td>
+                            <td>Pins 5 and 6, PWR_EXT_10V</td>
+                            <td>Not connected (wire left out)</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td>TELEM_TX</td>
+                            <td>Out</td>
+                            <td>Pin 2, ESC_TELEMETRY_RX</td>
+                            <td>Pin 2, ESC_TELEMETRY_RX</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td>DSHOT2</td>
+                            <td>In</td>
+                            <td>Pin 4, DSHOT_2</td>
+                            <td>Pin 4, DSHOT_4</td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td>DSHOT1</td>
+                            <td>In</td>
+                            <td>Pin 3, DSHOT_1</td>
+                            <td>Pin 3, DSHOT_3</td>
+                        </tr>
+                        <tr>
+                            <td>5</td>
+                            <td>GND</td>
+                            <td>n/a</td>
+                            <td>Pin 1, GND</td>
+                            <td>Pin 1, GND</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p><strong class="emphasis">Only ESC board 1 powers the FC.</strong> The FC connects the 10 V pins of
+                    its two ESC connectors to the same net (PWR_EXT_10V) [<a href="#ref-1">1</a>], so if both ESC boards were wired, two U5
+                    regulator outputs would drive the same net. To prevent this, the 10 V wire is left out of the cable
+                    for ESC board 2. That board's U5 then supplies only its own gate drivers and 3.3 V regulator. Either
+                    board can be the one that feeds the FC; this document calls it board 1.</p>
+                <p>The DShot lines have 2.2 k&#x2126; pull-ups to +3V3 (R48, R49) on the ESC side. Both microcontrollers
+                    share the telemetry line, so their firmware must take turns driving it.</p>
+
+                <h3 id="microcontroller">3.2 Microcontroller</h3>
+                <p>Each channel is controlled by an <strong class="emphasis">STM32G071</strong> (U3 for channel 1, U2
+                    for channel 2) [<a href="#ref-4">4</a>], a 32-bit Arm Cortex-M0+ microcontroller that is supported by the AM32 firmware
+                    and has the PWM timer, comparators and ADC an ESC needs.</p>
+                <p>The board was designed around the STM32G071KBU3, which comes in a 32-pin, 5 &times; 5 mm UFQFPN
+                    (Ultra-thin Fine-pitch Quad Flat No-lead) package. The package is small but can be assembled with a
+                    PCB stencil and a reflow oven, and it leaves room to route the two channels on the board. The KBU3
+                    was chosen for its <code class="amber">−40 °C to 125 °C</code> operating range, so the MCU could
+                    tolerate a hot board. The KBU3 was out of stock when parts were ordered, so the boards were built
+                    with the <strong class="emphasis">STM32G071KBU6</strong>, which is the same chip in the same package
+                    but rated for <code class="amber">−40 °C to 85 °C</code>. On the built boards, the MCU's 85 °C
+                    rating is one of the limits that sets the board's 85 °C maximum operating temperature.</p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure3.png"
+                        alt="Microcontroller U3 (channel 1); U2 is identical">
+                    <figcaption>Figure 3: Microcontroller U3 (channel 1); U2 is identical</figcaption>
+                </figure>
+                <p><strong>Table 6: STM32G071KBU6 ratings against the application</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Rating</th>
+                            <th>Application</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Core</td>
+                            <td>Arm Cortex-M0+, up to 64 MHz</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>Supply</td>
+                            <td>1.7 V to 3.6 V</td>
+                            <td>+3V3</td>
+                        </tr>
+                        <tr>
+                            <td>Run current at 64 MHz</td>
+                            <td>6.3 mA typ, 7.0 mA max</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>Operating temperature</td>
+                            <td>−40 °C to 85 °C (KBU6)</td>
+                            <td>Sets the 85 °C board limit</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p><strong>Table 7: Microcontroller pins used (U3; U2 uses the same pins)</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Pin</th>
+                            <th>Net</th>
+                            <th>Function</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>PA10, PA9, PA8</td>
+                            <td>INHA, INHB, INHC</td>
+                            <td>High-side PWM</td>
+                        </tr>
+                        <tr>
+                            <td>PB1, PB0, PA7</td>
+                            <td>INLA, INLB, INLC</td>
+                            <td>Low-side PWM</td>
+                        </tr>
+                        <tr>
+                            <td>PB7, PB3, PA2</td>
+                            <td>A_Comp, B_Comp, C_Comp</td>
+                            <td>Back-EMF comparator inputs</td>
+                        </tr>
+                        <tr>
+                            <td>PA3</td>
+                            <td>BEMF_Common</td>
+                            <td>Comparator reference</td>
+                        </tr>
+                        <tr>
+                            <td>PA6</td>
+                            <td>Curr_ADC</td>
+                            <td>Current sense (ADC)</td>
+                        </tr>
+                        <tr>
+                            <td>PA5</td>
+                            <td>VOLT_ADC</td>
+                            <td>Battery voltage (ADC)</td>
+                        </tr>
+                        <tr>
+                            <td>PB4</td>
+                            <td>DSHOT1</td>
+                            <td>DShot input</td>
+                        </tr>
+                        <tr>
+                            <td>PB6</td>
+                            <td>TELEM_TX</td>
+                            <td>Telemetry output</td>
+                        </tr>
+                        <tr>
+                            <td>PA13, PA14</td>
+                            <td>SWDIO1, SWCLK1</td>
+                            <td>SWD</td>
+                        </tr>
+                        <tr>
+                            <td>PF2/NRST</td>
+                            <td>NRST</td>
+                            <td>Reset</td>
+                        </tr>
+                        <tr>
+                            <td>PA0</td>
+                            <td>LED</td>
+                            <td>Debug LED</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3 id="mosfets">3.3 MOSFETs</h3>
+                <p>Each phase uses two N-channel MOSFETs in a half-bridge: the high-side MOSFET connects the phase to
+                    the motor supply and the low-side MOSFET connects it to ground. Each channel has three half-bridges
+                    (Q7 to Q12 for channel 1, Q1 to Q6 for channel 2), 12 MOSFETs per board.</p>
+                <p>The MOSFET needs a V<sub>DSS</sub> that exceeds the battery voltage plus any transient spikes. With a
+                    maximum battery voltage of 16.8 V and transient spikes up to about 30 V, a safe V<sub>DSS</sub> is
+                    <code class="amber">30 V or greater</code>. The chosen MOSFETs have a V<sub>DSS</sub> of <strong
+                        class="emphasis">40 V</strong>. The next important specification is R<sub>DS(on)</sub>, which
+                    should be as low as possible, because conduction loss grows with the square of current:</p>
+                <p class="math-display light-blue">\[
+                    P_{\text{loss}} = I^2 \cdot R_{\text{DS(on)}}
+                    \]</p>
+                <p>The target was about 2 m&#x2126;. The chosen MOSFET, the <strong
+                        class="emphasis">STL165N4F8AG</strong> by STMicroelectronics [<a href="#ref-6">6</a>], is rated for <code
+                        class="amber">154 A</code> of continuous drain current. Its R<sub>DS(on)</sub> is about 2.2
+                    m&#x2126; at a gate voltage of <code class="amber">8&ndash;10 V</code> and 25 °C (Figure 4), with a
+                    maximum of 2.6 m&#x2126;; it rises to about 3.8 m&#x2126; at a junction temperature of 175 °C.</p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure4.png"
+                        alt="Typical on-resistance vs. gate-source voltage of the STL165N4F8AG">
+                    <figcaption>Figure 4: Typical on-resistance vs. gate-source voltage of the STL165N4F8AG [<a href="#ref-6">6</a>]
+                    </figcaption>
+                </figure>
+                <p>At the 30 A continuous design current, the conduction loss while a MOSFET is on is:</p>
+                <p class="math-display light-blue">\[
+                    P_{\text{on}} = (30\text{ A})^2 \cdot 2.6\text{ m}\Omega \approx 2.3\text{ W}
+                    \]</p>
+                <p>In 6-step commutation each MOSFET conducts for at most about one third of each electrical cycle, so
+                    its average conduction loss is about 0.8 W. With the datasheet's junction-to-ambient thermal
+                    resistance of 16.9 °C/W (JEDEC 2s2p test board), this raises the junction about 13 °C above the
+                    board's surroundings, before switching losses. <span class="light-red">The PCB pulls heat away from
+                        the MOSFETs through 2 oz copper, large pours and via arrays</span> (<a
+                        href="#layout-overview">Section 4</a>). <a href="#bring-up-and-testing">Section 6</a> gives the
+                    measured heating.</p>
+                <p>The last consideration is the gate charge Q<sub>G</sub>. A smaller gate charge gives faster switching
+                    and less switching loss (heat generated during the transition from off to on and back). The total
+                    gate charge is <code class="amber">28 nC</code> typical (V<sub>GS</sub> = 0 to 10 V, V<sub>DD</sub>
+                    = 25 V, I<sub>D</sub> = 120 A), which is low for a MOSFET of this current rating (Figure 5). This
+                    allows switching transitions under 100 ns (<a href="#mosfet-series-resistors">Section 3.4.3</a>).
+                </p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure5.png"
+                        alt="Typical gate charge characteristics of the STL165N4F8AG">
+                    <figcaption>Figure 5: Typical gate charge characteristics of the STL165N4F8AG [<a href="#ref-6">6</a>]</figcaption>
+                </figure>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure6.png"
+                        alt="Phase A half-bridge of channel 1 with gate resistors, pull-down and bootstrap capacitor">
+                    <figcaption>Figure 6: Phase A half-bridge of channel 1 (Q8 high side, Q7 low side) with gate
+                        resistors, pull-down and bootstrap capacitor; phases B and C are identical</figcaption>
+                </figure>
+                <p><strong>Table 8: STL165N4F8AG ratings against the application</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Rating</th>
+                            <th>Application</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Drain-source voltage V<sub>DS</sub></td>
+                            <td>40 V</td>
+                            <td>30 V transient</td>
+                        </tr>
+                        <tr>
+                            <td>Continuous drain current</td>
+                            <td>154 A</td>
+                            <td>50 A burst</td>
+                        </tr>
+                        <tr>
+                            <td>R<sub>DS(on)</sub></td>
+                            <td>2.2 m&#x2126; typ, 2.6 m&#x2126; max</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>Total gate charge Q<sub>G</sub></td>
+                            <td>28 nC typ</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>&theta;<sub>JA</sub></td>
+                            <td>16.9 °C/W (2s2p board)</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>Junction temperature</td>
+                            <td>175 °C max</td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3 id="gate-drivers">3.4 Gate Drivers</h3>
+
+                <h4 id="3-phase-gate-driver-ic">3.4.1 Three-Phase Gate Driver IC</h4>
+                <p>Each of the motor's three phases needs a high-side and a low-side MOSFET. To switch the MOSFETs
+                    efficiently, the gate must be driven well above its source, and the high-side source sits at the
+                    phase voltage, which can be as high as the battery voltage. <span class="light-red">The
+                        microcontroller only produces 3.3 V signals</span>, so a three-phase gate driver IC amplifies
+                    its six PWM signals (one per MOSFET). The main considerations for the gate driver are power
+                    dissipation, peak source and sink current, shoot-through prevention, bootstrap components and
                     operating voltage.</p>
-                <p>The gate driver supply voltage, G<sub>VDD</sub> should match the voltage we wish to drive the MOSFETs
-                    at. From our <a href="#mosfets">MOSFETs</a> design choice we need this to handle at least <code
-                        class="amber">8-10V</code>. The high side gate still needs to be able to drive the MOSFET with
-                    the high side connected to the load which can be as high as 16.8V. For this reason, the high-side
-                    source pin voltage needs to be rated for at least 16.8V plus any transient spikes (see figure 3).
-                </p>
+                <p>The gate driver supply, GVDD, sets the gate voltage. The MOSFETs need <code
+                        class="amber">8&ndash;10 V</code> on the gate to reach their low R<sub>DS(on)</sub> (Figure 4),
+                    so a 10 V gate-drive supply was chosen. The high-side gate must still be driven when the high-side
+                    source is connected to the load at up to 16.8 V, so the high-side source pin must be rated for at
+                    least 16.8 V plus transient spikes (Figure 7); 30 V or higher works. The logic inputs must accept
+                    3.3 V, and the driver must support the fastest planned PWM frequency, <code
+                        class="amber">48 kHz</code>. The driver's undervoltage lockout (UVLO) threshold must be safely
+                    below the 10 V supply.</p>
                 <figure>
-                    <img src="../../HardwareImages/ESC/figure3.png" alt="Gate driver circuit example (from TI)">
-                    <figcaption>Figure 3: Gate driver circuit example (from TI)</figcaption>
+                    <img src="../../HardwareImages/ESC/figure7.png"
+                        alt="Gate driver and half-bridge connections, adapted from the DRV8300U datasheet">
+                    <figcaption>Figure 7: Gate driver and half-bridge connections, adapted from [<a href="#ref-5">5</a>, Fig. 7-1]
+                    </figcaption>
                 </figure>
-                <p>A high-side source voltage of <code class="amber">30V or higher</code> will work. The logic input
-                    voltage needs to support our MCU logic level of 3.3V and
-                    the PWM frequency should support the fastest PWM frequency we plan to use for our 4S drone which is
-                    <code class="amber">48kHz</code>. In general, <span class="light-red">the gate
-                        driver supply voltage should be above the Undervoltage Lockout (UVLO)</span> to prevent it from
-                    turning itself off. For our design, the UVLO should not be
-                    greater than the <code class="amber">8-10V</code> gate driver voltage we choose from our voltage
-                    regulator.
-                </p>
-
-                <p>Next is gate driver power dissipation. This can be found from the equation</p>
+                <p>The gate driver's power dissipation is set by the gate charge it moves each PWM cycle. In 6-step
+                    commutation two MOSFETs switch per PWM cycle:</p>
                 <p class="math-display light-blue">\[
-                    P_{\text{Drive}} = 2\left(Q_G \times V_{\text{Drive}} \times f_{\text{PWM}}\right)\]</p>
-                <p>The 2x comes from having to switch two MOSFETs. Our gate charge is about 25nC from <a
-                        href="#mosfets">MOSFETs</a> and our V<sub>Drive</sub> is <code class="amber">8-10V</code> and
-                    our PWM speed is <code class="amber">24-48kHz</code>. So the max power dissipation for our design
-                    is:</p>
-                <p class="math-display light-blue">\[
-                    P_{\text{Drive}} = 2(25\text{nC} \times 10\text{V} \times 48{,}000\text{Hz}) = 0.026\text{W}
+                    P_{\text{Drive}} = 2 \cdot Q_G \cdot V_{\text{Drive}} \cdot f_{\text{PWM}} = 2 \cdot 28\text{ nC}
+                    \cdot 10\text{ V} \cdot 48\text{ kHz} \approx 0.027\text{ W}
                     \]</p>
-                <p>This is very small and most gate drivers will be able to handle this.</p>
-                <p>In order to reduce switching losses, the switching time should be <code
-                        class="amber">less than 100ns</code>. If we aim for 50ns then
+                <p>This is very small and most gate drivers can handle it.</p>
+                <p>To keep switching losses low, each switching transition should take <code class="amber">less than
+                        100 ns</code>. Aiming for 50 ns sets the peak gate current:</p>
                 <p class="math-display light-blue">\[
-                    I_{\text{peak}} = \frac{28\text{nC}}{50\text{ns}} = 0.56\text{A}\]</p>
-                <p>The peak current source capabilities of the gate driver we choose should be able to satisfy this
-                    560mA.</p>
-                <p>The bootstrap circuitry will require a bootstrap diode to allow the bootstrap capacitor to charge up
-                    when the low side MOSFET is conducting. Some gate drivers have this built into them. It is better
-                    for our case if the bootstrap diode is built in since this will reduce manufacturing complexity, BOM
-                    size, and routing space requirements.</p>
-                <p>The gate driver, <strong class="emphasis">DRV8300UDRGER</strong>, is a perfect candidate for many
-                    reasons. First, it has built-in bootstrap diodes so we don't need to find those separately. Second,
-                    the peak source current is 0.75A and 1.5A sink current which satisfies our <code
-                        class="amber">0.56A</code> design choice. Next, the voltage rating is 100V which greatly exceeds
-                    the battery voltage and any transient spikes. The gate driver voltage also supports <code
-                        class="amber">8-20V</code> which fits our requirement. Logic level high is 2.0V which supports
-                    our 3.3V logic.</p>
-                <p>The maximum PWM frequency is 200kHz which satisfies the <code class="amber">48kHz</code> constraint.
-                    This IC also has 200ns of
-                    dead-time (this is much less than the software dead-time built into AM32 at 830ns) and built-in
-                    cross conduction prevention to <span class="light-red">
-                        prevent both the high and low MOSFETs from conducting simultaneously</span>, shorting the
-                    battery to ground and burning up the board.</p>
-
-                <h4 id="bootstrap-capacitor">Bootstrap capacitor</h4>
-                <p>We need to calculate the bootstrap capacitor needed for our MOSFETs from the formula given in our
-                    gate driver datasheet.</p>
-                <p class="math-display light-blue">\[
-                    C_{\text{BST\_MIN}} = \frac{Q_{\text{TOT}}}{\Delta V_{\text{BSTX}}} \]
-                </p>
-                <p>The following formula will help us solve for this.</p>
-                <p class="math-display light-blue">\[
-                    Q_{TOT} = Q_G + \left( \dfrac{I_{LBS,TRAN}}{f_{SW}} \right) = 25\text{nC} + \left( \dfrac{220\mu
-                    A}{48\text{kHz}} \right) = 25\text{nC} + 4.58\text{nC} = 29.58\text{nC} \]
-                </p>
-                <p>where:</p>
-                <ul>
-                    <li>Q<sub>G</sub> is the total MOSFET gate charge</li>
-                    <li>I<sub>LBS_TRAN</sub> is the bootstrap pin leakage current</li>
-                    <li>f<sub>SW</sub> is the PWM frequency</li>
-                </ul>
-                <p>Also from the datasheet, "any of commercial, industrial, and automotive applications use ripple value
-                    between 0.5 V to 1 V" and should be minimized as much as possible.</p>
-                <p>If we assume a &#x394;V<sub>BSTX</sub> of 0.5V we get </p>
-                <p class="math-display light-blue">\[
-                    C_{BST,MIN} = \dfrac{29.58\text{nC}}{0.5\text{V}} \approx 60\text{nF} \]</p>
-                <p>For our case we should use 100nF as 60nF is the minimum C<sub>BST</sub>. Lastly, the G<sub>CDD</sub>
-                    capacitor needs to be at least 10 times larger than C<sub>BST</sub>. For this we should choose a 1uF
-                    C<sub>GVDD</sub> capacitor. <span class="light-red">Both of these capacitors should be rated for at
-                        least twice the voltage they are exposed to</span>, as much of the
-                    capacitance is lost due to capacitor DC voltage derating.</p>
-
-                <h4 id="mosfet-series-resistors">MOSFET series resistors</h4>
-                <p>Without a series resistor, the gate capacitance along with the PCB trace inductance will form an LC
-                    circuit which has the potential for
-                    ringing. We can add a series resistor before the gate input to reduce this ringing. It also serves
-                    to reduce the current output of the gate driver so
-                    it isn't outputting at its maximum. Current can be found by Ohm's law</p>
-                <p class="math-display light-blue">\[V = IR\]</p>
-                <p>or:</p>
-                <p class="math-display light-blue">\[
-                    I = \frac{V_{\text{Drive}}}{R_{\text{DRV}} + R_G + R_{\text{EXT}}}
+                    I_{\text{peak}} = \frac{Q_G}{t} = \frac{28\text{ nC}}{50\text{ ns}} = 0.56\text{ A}
                     \]</p>
-                <p>With:</p>
-                <ul>
-                    <li>R<sub>DRV</sub> = Gate driver internal resistance = 10&#x2126;</li>
-                    <li>R<sub>G</sub> = MOSFET internal resistance ≈ 5&#x2126;</li>
-                    <li>R<sub>EXT</sub> = External series resistor. For now we choose 10&#x2126;</li>
-                </ul>
+                <p>The high-side gate drive needs a bootstrap diode so the bootstrap capacitor can charge while the
+                    low-side MOSFET conducts. A driver with built-in bootstrap diodes reduces assembly work, BOM size
+                    and routing space.</p>
+                <p>The <strong class="emphasis">DRV8300UDRGER</strong> gate driver [<a href="#ref-5">5</a>] meets all of these
+                    requirements. It has built-in bootstrap diodes. Its peak source current is 0.75 A and its sink
+                    current 1.5 A, which covers the <code class="amber">0.56 A</code> requirement. Its high-side pins
+                    are rated to 100 V, far above the battery voltage and transients. Its recommended gate-drive supply
+                    range is <code class="amber">8.7&ndash;20 V</code>, which includes the 10 V supply. This U version
+                    of the DRV8300 has a higher undervoltage lockout (8.0&ndash;8.6 V, rising) than the standard
+                    DRV8300, so a supply below 8.7 V would not work reliably. The board was designed for the
+                    DRV8300DRGER; the U version was fitted because of stock (<a href="#known-issues">Section
+                        1.4</a>).</p>
+                <p>The maximum PWM frequency is 200 kHz, above the 48 kHz requirement. With its DT pin left floating,
+                    the driver inserts a fixed dead time of about 200 ns and prevents cross-conduction, so <span
+                        class="light-red">the high-side and low-side MOSFETs of a phase are never on together</span>,
+                    which would short the battery to ground. AM32 also sets a dead time for each hardware target; its
+                    generic STM32G071 targets use 60 timer counts at 64 MHz, about 940 ns [<a href="#ref-7">7</a>]. The longer of the two
+                    applies.</p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure8.png" alt="Gate driver U7 (channel 1); U4 is identical">
+                    <figcaption>Figure 8: Gate driver U7 (channel 1); U4 is identical</figcaption>
+                </figure>
+                <p><strong>Table 9: DRV8300U ratings against the application</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Rating</th>
+                            <th>Application</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Gate-drive supply GVDD</td>
+                            <td>8.7 V to 20 V</td>
+                            <td>10 V</td>
+                        </tr>
+                        <tr>
+                            <td>GVDD undervoltage lockout (rising)</td>
+                            <td>8.0 V to 8.6 V</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>Peak gate current</td>
+                            <td>0.75 A source, 1.5 A sink</td>
+                            <td>0.40 A</td>
+                        </tr>
+                        <tr>
+                            <td>High-side pin voltage</td>
+                            <td>100 V</td>
+                            <td>30 V transient</td>
+                        </tr>
+                        <tr>
+                            <td>PWM frequency</td>
+                            <td>Up to 200 kHz</td>
+                            <td>24&ndash;48 kHz</td>
+                        </tr>
+                        <tr>
+                            <td>Dead time</td>
+                            <td>200 ns (DT pin floating)</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>Bootstrap pin leakage I<sub>LBS_TRAN</sub></td>
+                            <td>220 &micro;A max</td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 id="bootstrap-capacitor">3.4.2 Bootstrap Capacitor</h4>
+                <p>The bootstrap capacitor for each high-side MOSFET (C5 to C7, and C17 to C19 on channel 2) is sized
+                    with the formulas from the gate driver datasheet [<a href="#ref-5">5</a>]:</p>
                 <p class="math-display light-blue">\[
-                    I = \frac{8\text{ to }10\text{V}}{10 + 5 + 10} = 0.32\text{A to }0.40\text{A}
+                    C_{\text{BST\_MIN}} = \frac{Q_{\text{TOT}}}{\Delta V_{\text{BSTX}}}
                     \]</p>
-                <p>This current is safely below the <code class="amber">0.75A peak current</code> but will change our
-                    switching time slightly so lets calculate that again.</p>
                 <p class="math-display light-blue">\[
-                    t_{\text{switch}} = \frac{28\text{nC}}{0.4\text{A}} = 70\text{ns}
+                    Q_{\text{TOT}} = Q_G + \frac{I_{\text{LBS\_TRAN}}}{f_{\text{SW}}} = 28\text{ nC} +
+                    \frac{220\text{ }\mu\text{A}}{24\text{ kHz}} = 28\text{ nC} + 9.2\text{ nC} = 37.2\text{ nC}
                     \]</p>
-                <p>This is still less than the desired <code class="amber">100ns</code> switching speed.</p>
-
-                <h4 id="mosfet-pull-down-resistor">MOSFET pull down resistor</h4>
-                <p>During transients, it is theoretically possible for a gate to charge up to a high enough voltage that
-                    the MOSFET starts conducting.
-                    If this happens to both the high and low side MOSFETs at the same time, the battery will short to
-                    ground. To prevent this we can add a pull down
-                    resistor between the gate and source of the low side mosfet. At 10k&#x2126;, the resistor divider
-                    formed by the new resistor will barely affect the
-                    voltage seen at the MOSFET gate. The 10k&#x2126; resistor will still bleed off stray charge quickly.
-                </p>
-                <figure>
-                    <img src="../../HardwareImages/ESC/figure4.png" alt="Figure 4: Pull down resistor example">
-                    <figcaption>Figure 4: Pull down resistor example</figcaption>
-                </figure>
-
-                <h3 id="power-regulation">Power Regulation</h3>
-
-                <h4 id="gate-driver-voltage-regulation">Gate driver voltage regulation</h4>
-                <p>Our gate drivers step up our microcontroller PWM signals to a high enough gate voltage to ensure the
-                    MOSFETs function in the saturation region so as to reduce the drain to source resistance as much as
-                    possible thus reducing power lost to heat. We need to generate this voltage to give to the gate
-                    drivers by regulating down the battery voltage. We do this instead of using battery voltage since
-                    the battery voltage is highly variable and changes significantly over the course of a flight.</p>
-
-                <h4 id="voltage-regulator-ic">Voltage regulator IC</h4>
-                <p>Our gate drivers require a clean voltage below its maximum rating but still above its UVLO voltage.
-                    The gate driver we chose in <a href="#3-phase-gate-driver-ic">3-phase gate driver IC</a> requires a
-                    voltage supply of at least <code class="amber">8V</code> to avoid UVLO. To prevent blackouts, we
-                    should choose a 10V supply to provide a decent safety margin. This voltage is also well below the
-                    <code class="amber">20V maximum</code> voltage the gate driver can take and the worst case battery
-                    voltage of 12V.
-                </p>
-                <p>For compatibility with a future video transmitter (VTX), we would like to reuse the output voltage we
-                    generate for the gate driver IC. This means a high output current (greater than 1A) is desirable.
-                    The input voltage must be able to handle <code class="amber">12 - 17V</code> from the battery. Given
-                    the high current demand, a switching regulator should be chosen over a linear regulator since they
-                    are much more efficient when regulating a large voltage change (i.e. 16.8V down to 10V). With these
-                    considerations the <strong class="emphasis">AP63201WU-7</strong> will work very well. The input
-                    voltage of <code class="amber">3.8 - 32V</code> and the variable output voltage from 1.2 - 12V fit
-                    perfectly with our requirements. Additionally, the output current is rated for 2A.</p>
-
-                <h4 id="external-component-network">External component network</h4>
-                <p>In order to get the voltage regulator to function correctly, specific requirements need to be met
-                    from the external component network. The first choice is the inductor value and rating. The
-                    datasheet gives the equation, </p>
+                <p>Here Q<sub>G</sub> is the total MOSFET gate charge, I<sub>LBS_TRAN</sub> is the bootstrap pin leakage
+                    current and f<sub>SW</sub> is the PWM frequency. The lowest PWM frequency (24 kHz) is used because
+                    leakage drains the most charge from the capacitor when switching is slowest. The datasheet notes
+                    that "many of commercial, industrial, and automotive applications use ripple value between 0.5V to
+                    1V" and recommends keeping ripple as low as possible [<a href="#ref-5">5</a>, Sec. 8.2.2]. With a ripple
+                    &Delta;V<sub>BSTX</sub> of 0.5 V:</p>
                 <p class="math-display light-blue">\[
-                    L = \frac{V_{\text{out}}\left(V_{\text{IN}} - V_{\text{OUT}}\right)}{V_{\text{IN}} \times \Delta
-                    I_L \times f_{\text{sw}}}\]</p>
-                <p>When plugging in these values, the inductor value should be around <code class="amber">7-10µH</code>,
-                    higher value being more efficient at low loads. A 10µH inductor was
-                    chosen for these reasons. Another consideration for the inductor is the max current rating. From the
-                    datasheet, the max current rating of the inductor should be at least 35% higher than the maximum
-                    load current of 2A. Lastly, the DC resistance should be <code
-                        class="amber">less than 100m&#x2126;</code>.</p>
-                <p>Second, care needs to be taken when choosing an input capacitor. To start, <span
-                        class="light-red">this capacitor will be connected to the main battery voltage which can spike
-                        up to 30V in worst case transient situations.</span> The voltage rating of this capacitor should
-                    be either <code class="amber">35V or 50V</code>. The capacitor should be a low ESR ceramic capacitor
-                    of at least 10µF as per the datasheet.</p>
-                <p>Next, to set the output voltage to 10V, the resistor divider network needs to be set according to
-                    this formula </p>
-                <p class="math-display light-blue">\[
-                    R_1 = R_2\left(\frac{V_{\text{out}}}{0.8\text{V}} - 1\right)\]</p>
-                <p>We chose 10k&#x2126; and 115k&#x2126; for these resistor values. Finally, the remaining components
-                    were taken from the recommended component tables found in the datasheet. The board layout for these
-                    components was done using Figure 5 as a reference.</p>
-                <figure>
-                    <img src="../../HardwareImages/ESC/figure5.png" alt="Figure 5: AP63201 recommended layout">
-                    <figcaption>Figure 5: AP63201 recommended layout</figcaption>
-                </figure>
-
-                <h3 id="logic-level-voltage-regulation">Logic-level voltage regulation (3.3V)</h3>
-                <p>Our microcontrollers require a steady clean 3.3V power source in order to function correctly. The two
-                    options here are a linear regulator such as a low drop-out (LDO) regulator or a switching regulator
-                    like the one used for the gate driver voltage regulator. Given the relatively low current demand of
-                    our 3.3V microcontrollers (and any current sensing ICs) and the desire for a clean (low voltage
-                    ripple) voltage source, a linear regulator is chosen.</p>
-                <p>The important design considerations for the 3.3V regulator are the input voltage and the power
-                    handling. The input voltage should be able to support the <code class="amber">10V</code> from the
-                    previous voltage regulator. Since the design uses a linear regulator, the efficiency is dependent on
-                    the difference in supply voltage and output voltage. The power lost follows the formula</p>
-                <p class="math-display light-blue">\[
-                    P = (V_{\text{in}} - V_{\text{out}}) \times I_{\text{out}}\]</p>
-                <p>The majority of current will be drawn from the STM32G071KBU6 microcontrollers. Any other sensors used
-                    will need to be accounted for as well.</p>
-                <p>The STM32G071KBU6 datasheet lets us know that the total injected current (sum of all I/Os and control
-                    pins) is 25 mA. We have two of these microcontrollers on one board which totals 50 mA. Adding a
-                    layer of safety, the 3.3V regulator should be able to source about <code class="amber">100 mA</code>
-                    (this will also account for all miscellaneous components). From the equation,</p>
-                <p class="math-display light-blue">\[
-                    P = (V_{\text{in}} - V_{\text{out}}) \times I_{\text{out}}\]</p>
-                <p>we can find the power requirement to be:</p>
-                <p class="math-display light-blue">\[
-                    P = (10\text{V} - 3.3\text{V}) \times 0.1\text{A} = 0.63\text{W}
+                    C_{\text{BST\_MIN}} = \frac{37.2\text{ nC}}{0.5\text{ V}} \approx 74\text{ nF}
                     \]</p>
-                <p>This wattage is manageably low and many different packages would work to support this power
-                    dissipation. An SOT-89 package or larger will be sufficient in our case.</p>
-                <p>For our design, the <strong class="emphasis">AZ1117CH-3.3TRG1</strong> was chosen. The voltage input
-                    supports up to <code class="amber">15V</code> which satisfies our 10V constraint. This regulator
-                    uses the SOT-223 package with a tiny 15 °C/W thermal resistance. This is plenty for our design and
-                    will never face temperature issues. The main drawback of this package is the large footprint size.
-                </p>
-                <p>For our design, we chose to put easily hand solderable components onto the backside of the board
-                    since we will only use the reflow oven and a stencil for the top layer. This results in our design
-                    having a lot of extra space on the back for hand solderable components. This larger SOT-223 package
-                    is actually an advantage in our case as the larger package is easier to hand solder.</p>
+                <p>A <code class="amber">100 nF, 35 V X7R</code> capacitor (Taiyo Yuden GMK107B7104KA-T) was used.
+                    Ceramic capacitors lose capacitance under DC bias, but Taiyo Yuden's data for this part shows almost
+                    no change at the roughly 9 V it is charged to (+0.8%) [<a href="#ref-11">11</a>], so it stays above the 74 nF minimum
+                    even at its −10% tolerance.</p>
+                <p>The GVDD capacitor should be at least 10 times C<sub>BST</sub> [<a href="#ref-5">5</a>], so a <code class="amber">1
+                        &micro;F, 25 V X7R</code> capacitor (Taiyo Yuden TMK107B7105KA-T) was used for each driver (C9,
+                    C23). <span class="light-red">Rating a capacitor at twice its working voltage is not enough for a
+                        small, high-value part like this one</span>: at 10 V it keeps only about 0.39 &micro;F (−62%)
+                    [<a href="#ref-12">12</a>], about four times C<sub>BST</sub>. The +10V rail's other capacitance helps, but the next
+                    revision should use a part that keeps 1 &micro;F at 10 V (<a href="#known-issues">Section
+                        1.4</a>).</p>
 
-                <h3 id="transient-suppression">Transient suppression</h3>
-                <p>In order to protect our components, we need to minimize transient voltage spikes. Our transient
-                    suppression solution is composed of two parts, a transient voltage suppression (TVS) diode, and
-                    input filtering capacitors.</p>
-
-                <h4 id="tvs-diode">TVS diode</h4>
-                <p>The TVS diode will be able to clamp the high voltage spikes caused by back emf from our motors. <span
-                        class="light-red">The clamp voltage must be less than the maximum voltage rating of all of our
-                        components.</span></p>
-                <figure>
-                    <img src="../../HardwareImages/ESC/figure6.png" alt="Figure 6: TVS diode performing clamping">
-                    <figcaption>Figure 6: TVS diode performing clamping</figcaption>
-                </figure>
-                <p>There are two components on the ESC board that need to be considered. The first are the MOSFETS. From
-                    the datasheet, the STL165N4F8AG we designed for are rated for a maximum drain to source voltage of
-                    <code class="amber">40V</code>. The second component is the gate driver voltage regulator. From the
-                    datasheet, the AP63201WU-7 voltage regulator is rated for <code class="amber">35V</code> on the VEN
-                    which is tied to the battery.
-                </p>
-                <figure>
-                    <img src="../../HardwareImages/ESC/figure7.png" alt="Figure 7: Voltage ratings for AP63201WU-7">
-                    <figcaption>Figure 7: Voltage ratings for AP63201WU-7</figcaption>
-                </figure>
-                <p>From these voltage limits we should choose a TVS diode with a clamping voltage less than <code
-                        class="amber">35V</code>. This clamping voltage represents the maximum voltage before the diode
-                    starts fully conducting.</p>
-
-                <h4 id="input-capacitors">Input capacitors</h4>
-                <p>The input capacitors offer two main functions, to smooth out the voltage from starting and stopping
-                    the motors quickly and to provide voltage the instant that the MOSFETs are switched. This is done in
-                    two phases, a bulk electrolytic capacitor and many small ceramic capacitors respectively.</p>
-                <p>First, the bulk electrolytic capacitor will act as a tank that will fill and drain as the motors are
-                    rapidly ramped up and down. This acts to smooth out any large voltage spikes from the motors. A
-                    through-hole, <code class="amber">470µF-1000µF</code>, low-ESR electrolytic capacitor should be
-                    soldered onto the battery pads.</p>
-                <p>Second, low-ESR ceramic capacitors should be used at each high MOSFET drain connection. These
-                    capacitors will supply voltage to the MOSFETs in the short period of time right after the MOSFET is
-                    switched on to prevent the voltage from sagging at the drain. <span class="light-red">Importantly,
-                        ceramic capacitors will lose a large percentage of their capacitance when subjected to a DC
-                        voltage called DC bias derating.</span> To minimize this effect, a <code
-                        class="amber">35V-50V</code> rated capacitor of X5R or X7R specification should be used. Even
-                    with these higher voltage ratings, expecting only 40% of the rated capacitance is a solid safety
-                    margin. For this design, two parallel 22µF capacitors were used at the drain pins of each high
-                    MOSFET. Using parallel capacitors mathematically halves the equivalent series inductance (ESL),
-                    preventing the self-resonant frequency (SRF) from falling too low which is something larger
-                    capacitors can struggle with.</p>
-
-                <h3 id="sensing-feedback">Sensing &amp; Feedback</h3>
-                <p>In order to properly spin each motor in phase, each electronic speed controller circuit will need
-                    some form of back-emf detection. Additionally, other sensing can be added to the board for relaying
-                    useful information about the drone such as current usage and battery voltage.</p>
-
-                <h4 id="back-emf-detection">Back-EMF detection</h4>
-                <p>In 6-step commutation, only two of the three phases are driven at a time and the third one is left
-                    floating. As the permanent magnets of the rotor spin past the stator wires, a voltage is generated
-                    according to Faraday's law. This voltage is called the back electromotive force or back-emf. As the
-                    magnet passes the coil of wire the back-emf voltage will swing from positive to negative. The point
-                    where this happens is called the <strong class="emphasis">zero-crossing point (ZCP)</strong>. At the
-                    ZCP, the microcontroller knows exactly where the motor is in its rotation and can align the motor to
-                    spin at the desired speed.</p>
-                <p>To read this ZCP, we will compare the phase (A, B, or C) with a common/neutral node, analogous to a
-                    star configured 3-phase AC design. In our design, we chose to use the comparator functionality on
-                    the STM32G07 microcontroller as these pins worked well for our layout and simplified calculations.
-                    An alternative to using comparators is to use analog to digital converter (ADC) pins and find the
-                    difference in software. <span class="light-red">Critically, the voltage measured at the floating
-                        phase can swing up to battery voltage (16.8V or more with transient spikes) which would fry the
-                        microcontroller input/output (IO).</span> To remedy this, a resistor voltage divider network is
-                    set up for each phase. Figure 8 shows the schematic of the back-emf detection circuit.</p>
-                <figure>
-                    <img src="../../HardwareImages/ESC/figure8.png"
-                        alt="Figure 8: Back-emf circuit for OSCAR ESC Rev 1.0">
-                    <figcaption>Figure 8: Back-emf circuit for OSCAR ESC Rev 1.0</figcaption>
-                </figure>
-
-                <h4 id="current-sensing">Current sensing</h4>
-                <p>A useful sensing option is knowing what the current draw of the motors are at any given time. This
-                    can be useful for estimating things such as battery life. Specifically on this board, we designed
-                    around per motor current sensing so that the current draw could be sensed on each motor separately.
-                    This has the potential advantage of being able to tell if one motor is drawing more current than the
-                    others for some reason. This could help detect if a motor is failing and if all currents are
-                    combined it provides the same functionality as a full board current sensor. For our design, there
-                    are two important components to choose, the current sensing IC and the shunt resistor.</p>
-                <p>First is the shunt resistor. The maximum current per motor that is being designed around is <code
-                        class="amber">50A</code>. <span class="light-red">The shunt resistor needs to be able to handle
-                        this current without burning.</span> From the equation,</p>
+                <h4 id="mosfet-series-resistors">3.4.3 MOSFET Series Resistors</h4>
+                <p>Without a series resistor, the gate capacitance and the PCB trace inductance form an LC circuit that
+                    can ring. A 10 &#x2126; resistor in series with each gate (R10, R11, R13, R14, R16, R17 on channel
+                    1) damps this ringing and keeps the gate driver below its peak current. The gate current is:</p>
                 <p class="math-display light-blue">\[
-                    P = I^2R\]</p>
-                <p>it can be found that 2500 times the resistance is the desired power rating. With a
-                    1m&#x2126; shunt resistor the maximum power dissipation required is 2.5W. For our design, we went
-                    with a
-                    <strong class="emphasis">1m&#x2126; 3W</strong> resistor.
+                    I = \frac{V_{\text{Drive}}}{R_{\text{DRV}} + R_G + R_{\text{EXT}}} = \frac{10\text{ V}}{10\text{
+                    }\Omega + 5\text{ }\Omega + 10\text{ }\Omega} = 0.40\text{ A}
+                    \]</p>
+                <p>Here R<sub>DRV</sub> is the gate driver's internal resistance and R<sub>G</sub> the MOSFET's internal
+                    gate resistance; both are estimates (the driver's 750 mA source current at 10 V corresponds to about
+                    13 &#x2126;). R<sub>EXT</sub> is the external 10 &#x2126; resistor. The current is safely below the
+                    <code class="amber">0.75 A</code> peak rating. The switching time becomes:</p>
+                <p class="math-display light-blue">\[
+                    t_{\text{switch}} = \frac{Q_G}{I} = \frac{28\text{ nC}}{0.40\text{ A}} = 70\text{ ns}
+                    \]</p>
+                <p>This is still within the <code class="amber">100 ns</code> target. Using the total gate charge is
+                    conservative, because the drain voltage transition happens during the shorter Miller plateau (Figure
+                    5).</p>
+
+                <h4 id="mosfet-pull-down-resistor">3.4.4 MOSFET Pull-Down Resistor</h4>
+                <p>A fast voltage change on the phase can couple through the MOSFET's gate-drain capacitance and lift
+                    the gate far enough to turn the MOSFET on, and the gates float if the gate driver is unpowered. If
+                    both MOSFETs of a phase turn on together, the battery is shorted to ground. A 10 k&#x2126; pull-down
+                    resistor from gate to source of each low-side MOSFET (R12, R15, R18 on channel 1, Figure 6) holds
+                    the gate low in these cases. Against the 25 &#x2126; of gate-drive resistance it barely affects the
+                    drive voltage:</p>
+                <p class="math-display light-blue">\[
+                    \frac{10\text{ k}\Omega}{10\text{ k}\Omega + 25\text{ }\Omega} = 99.75\%
+                    \]</p>
+                <p>and it still bleeds off stray charge quickly.</p>
+
+                <h3 id="power-regulation">3.5 Power Regulation</h3>
+
+                <h4 id="gate-driver-voltage-regulation">3.5.1 Gate Driver Supply: 10 V Buck Regulator</h4>
+                <p>The gate drivers need a steady supply that keeps the MOSFETs in the ohmic (triode) region, which
+                    minimizes their drain-to-source resistance and the power lost to heat. The supply is regulated down
+                    from the battery rather than taken from it directly, because the battery voltage changes
+                    significantly over a flight and its transients can exceed the gate driver's 20 V GVDD maximum.</p>
+                <p>The gate driver needs at least <code class="amber">8.7 V</code> (its undervoltage lockout trips at
+                    8.0&ndash;8.6 V). A 10 V supply gives a safe margin, stays below the gate driver's 20 V maximum and
+                    stays below the 12 V minimum battery voltage. The same rail also supplies the FC and its video
+                    transmitter on ESC board 1, so an output current above 1 A is needed (<a href="#power-budget">Section
+                        2.3</a>). The input must handle <code class="amber">12&ndash;16.8 V</code> from the battery. A
+                    switching regulator was chosen over a linear one because it is much more efficient over this large
+                    voltage drop: a linear regulator would dissipate (16.8 V − 10 V) &times; 2 A = 13.6 W at full load.
                 </p>
-                <p>The second is the current sensing IC itself. The existing ESC firmware AM32 which this board is
-                    designed to be compatible with has existing code to read current data from an ADC input. There exist
-                    current sensing ICs that communicate over I2C which could be used but won't necessarily be supported
-                    by AM32. For this reason we have chosen a current sensing IC that outputs an analog voltage. This
-                    analog voltage output needs to be between <code class="amber">0-3.3V</code> for the ADC pin on the
-                    STM32G07. Since the shunt resistor chosen is 1m&#x2126; and the current ranges from 0-50A, the
-                    maximum voltage drop across the resistor is 50mV. Therefore, the gain of our current sensor should
-                    not be more than 66. The <strong class="emphasis">INA180A2IDBVR</strong> by Texas Instruments offers
-                    a gain of 50 V/V, generating an output voltage in the range of 0-2.5V which works well with our
-                    design. It supports an input common mode voltage up to <code class="amber">+26V</code> which works
-                    for our battery voltage, and works with our 3.3V logic voltage.</p>
+                <p>The <strong class="emphasis">AP63201WU-7</strong> (U5) [<a href="#ref-13">13</a>] was chosen. Its <code
+                        class="amber">3.8&ndash;32 V</code> input range covers the battery, and its output voltage is
+                    set with a resistor divider (the datasheet lists recommended components for outputs from 1.2 V to 12
+                    V). It is rated for 2 A of output current and switches at 500 kHz.</p>
                 <figure>
-                    <img src="../../HardwareImages/ESC/figure9.png" alt="Figure 9: INA180A2IDBVR design from TI">
-                    <figcaption>Figure 9: INA180A2IDBVR design from TI</figcaption>
+                    <img src="../../HardwareImages/ESC/figure9.png" alt="10 V buck regulator (U5) and solder bridge JP1">
+                    <figcaption>Figure 9: 10 V buck regulator (U5) and solder bridge JP1</figcaption>
                 </figure>
-
+                <p>The inductor value comes from the datasheet equation:</p>
+                <p class="math-display light-blue">\[
+                    L = \frac{V_{\text{OUT}}\left(V_{\text{IN}} - V_{\text{OUT}}\right)}{V_{\text{IN}} \cdot \Delta I_L
+                    \cdot f_{\text{SW}}}
+                    \]</p>
+                <p>Using the worst case for ripple, V<sub>IN</sub> = 16.8 V, with V<sub>OUT</sub> = 10 V, f<sub>SW</sub>
+                    = 500 kHz and a ripple current &Delta;I<sub>L</sub> of 30&ndash;50% of the 2 A maximum load as the
+                    datasheet recommends, the inductor should be <code class="amber">8&ndash;13.5 &micro;H</code>. A 10
+                    &micro;H inductor (L1, Bourns SRN6045-100M [<a href="#ref-14">14</a>]) was chosen, which gives a ripple current of about
+                    0.81 A (40%) and a peak inductor current of about 2.4 A. A larger inductance also improves
+                    efficiency at light load. The datasheet asks for an inductor rated at least 35% above the maximum
+                    load current and a DC resistance below <code class="amber">100 m&#x2126;</code>. L1 is rated 2.5 A
+                    with 58.6 m&#x2126;, which allows loads up to 1.85 A; the expected maximum is 1.02 A.</p>
+                <p>The input capacitor (C3) connects to the battery, <span class="light-red">which can spike up to 30 V
+                        in worst-case transients</span>. It is a 10 &micro;F, 35 V X5R ceramic, meeting the datasheet's
+                    minimum of 10 &micro;F. The output voltage is set by the feedback divider:</p>
+                <p class="math-display light-blue">\[
+                    R_1 = R_2\left(\frac{V_{\text{OUT}}}{0.8\text{ V}} - 1\right)
+                    \]</p>
+                <p>With R7 = 10 k&#x2126; (R<sub>2</sub>) and R6 = 115 k&#x2126; (R<sub>1</sub>), the output is:</p>
+                <p class="math-display light-blue">\[
+                    0.8\text{ V} \times \left(1 + \frac{115\text{ k}\Omega}{10\text{ k}\Omega}\right) = 10.0\text{ V}
+                    \]</p>
+                <p>With the 0.8 V ±1% reference and 1% resistors, the output stays between 9.72 V and 10.29 V. The
+                    remaining components (C10 bootstrap, C11 feed-forward, C12 and C13 output capacitors) follow the
+                    datasheet's recommended component table. The layout follows the datasheet's recommended layout
+                    (Figure 10).</p>
                 <figure>
-                    <img src="../../HardwareImages/ESC/figure10.png"
-                        alt="Figure 10: OSCAR ESC Rev 1.0 current sense circuit">
-                    <figcaption>Figure 10: OSCAR ESC Rev 1.0 current sense circuit</figcaption>
+                    <img src="../../HardwareImages/ESC/figure10.png" alt="AP63201 recommended layout">
+                    <figcaption>Figure 10: AP63201 recommended layout [<a href="#ref-13">13</a>, Fig. 25]</figcaption>
                 </figure>
+                <p><strong>Table 10: AP63201WU-7 ratings against the application</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Rating</th>
+                            <th>Application</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Input voltage</td>
+                            <td>3.8 V to 32 V (35 V absolute max)</td>
+                            <td>12&ndash;16.8 V</td>
+                        </tr>
+                        <tr>
+                            <td>Output current</td>
+                            <td>2 A</td>
+                            <td>1.02 A max</td>
+                        </tr>
+                        <tr>
+                            <td>Feedback reference</td>
+                            <td>0.8 V ±1%</td>
+                            <td>10 V output</td>
+                        </tr>
+                        <tr>
+                            <td>Switching frequency</td>
+                            <td>500 kHz</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>&theta;<sub>JA</sub></td>
+                            <td>89 °C/W (test board)</td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </table>
 
-                <h4 id="voltage-sensing">Voltage sensing</h4>
-                <p>The voltage sensing solution is very simple. Connecting an ADC pin on the STM32G07 to a voltage
-                    divider and multiplying the value by the inverse of the voltage divider ratio. This is done because
-                    the microcontroller cannot support voltages like the ones our battery supply is at. A simple 1/11
-                    voltage divider reduces our 16.8V battery voltage to 1.52V, well beneath the <code
-                        class="amber">3.3V</code> rating of the microcontroller IO pins.</p>
+                <h4 id="logic-level-voltage-regulation">3.5.2 Logic Supply: 3.3 V Linear Regulator</h4>
+                <p>The microcontrollers need a steady, clean 3.3 V supply, which is also the ADC reference for the
+                    current and voltage sensing. The options are a linear regulator such as a low-dropout (LDO)
+                    regulator or a switching regulator like the 10 V one. Because the 3.3 V load is small and a clean
+                    (low-ripple) supply is wanted, a linear regulator was chosen.</p>
+                <p>The important considerations are the input voltage and the power dissipation. The input must accept
+                    the <code class="amber">10 V</code> rail. A linear regulator dissipates the voltage difference times
+                    the load current:</p>
+                <p class="math-display light-blue">\[
+                    P = (V_{\text{in}} - V_{\text{out}}) \cdot I_{\text{out}}
+                    \]</p>
+                <p>The STM32G071 datasheet [<a href="#ref-4">4</a>] gives a run-mode supply current of 6.3 mA typical and 7.0 mA maximum at
+                    64 MHz, rising to about 11 mA with every peripheral enabled. With two microcontrollers, two INA180
+                    current-sense amplifiers (260 &micro;A maximum each), three LEDs and the two DShot pull-ups, the
+                    expected 3.3 V load is about 33 mA typical and 38 mA maximum (<a href="#power-budget">Section
+                        2.3</a>). To leave margin for I/O loads, the 3.3 V regulator was sized for <code
+                        class="amber">100 mA</code>:</p>
+                <p class="math-display light-blue">\[
+                    P = (10\text{ V} - 3.3\text{ V}) \cdot 0.1\text{ A} = 0.67\text{ W}
+                    \]</p>
+                <p>At the full 100 mA budget this is a significant amount of heat for a small package, so the package's
+                    thermal resistance matters. The <strong class="emphasis">AZ1117CH-3.3TRG1</strong> (U6) [<a href="#ref-15">15</a>] was
+                    chosen. Its recommended input range goes up to <code class="amber">15 V</code>, which covers the 10
+                    V input. It comes in a SOT-223 package, whose junction-to-ambient thermal resistance is 100 °C/W
+                    when soldered to 100 mm&sup2; of copper (125 °C/W without). At the full 100 mA budget, the 0.67 W
+                    loss would raise the junction about 67 °C above the surrounding board. At the expected maximum load
+                    of 38 mA, U6 dissipates about 0.31 W including its 6 mA ground current, a rise of about 31 °C.</p>
+                <p>The SOT-223 package is larger than needed, but that suits this board: only the top side was planned
+                    for stencil and reflow, so hand-solderable parts went on the back, where there was room, and the
+                    larger package is easier to hand-solder. The datasheet requires at least 10 &micro;F on the output;
+                    the board has 22 &micro;F (C15) on the output and 10 &micro;F (C14) on the input. Solder bridge JP2
+                    connects U6 to the +3V3 loads.</p>
                 <figure>
                     <img src="../../HardwareImages/ESC/figure11.png"
-                        alt="Figure 11: Voltage sensing circuit for OSCAR ESC Rev 1.0">
-                    <figcaption>Figure 11: Voltage sensing circuit for OSCAR ESC Rev 1.0</figcaption>
+                        alt="3.3 V linear regulator (U6) and solder bridge JP2">
+                    <figcaption>Figure 11: 3.3 V linear regulator (U6) and solder bridge JP2</figcaption>
                 </figure>
+                <p><strong>Table 11: AZ1117CH-3.3TRG1 ratings against the application</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Rating</th>
+                            <th>Application</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Input voltage</td>
+                            <td>15 V max</td>
+                            <td>10 V</td>
+                        </tr>
+                        <tr>
+                            <td>Output accuracy</td>
+                            <td>±1%</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>Quiescent current</td>
+                            <td>6 mA max</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>&theta;<sub>JA</sub> (SOT-223)</td>
+                            <td>100 °C/W on 100 mm&sup2; copper</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>Output capacitor</td>
+                            <td>10 &micro;F min</td>
+                            <td>22 &micro;F</td>
+                        </tr>
+                    </tbody>
+                </table>
 
-                <h3 id="pcb-layout-thermal-management">PCB Layout &amp; Thermal Management</h3>
-                <p>The layout of the PCB is as important as the schematic designs themselves. An ESC layout is different
-                    from a standard PCB because of the high currents and power dissipation of the board. Many design
-                    choices were made to minimize the effects of high current and heat generation. This section will
-                    detail the considerations made during board layout.</p>
+                <h3 id="transient-suppression">3.6 Transient Suppression</h3>
+                <p>Battery transients are handled in two parts: input capacitors that absorb and smooth the energy, and
+                    a transient voltage suppression (TVS) diode that clamps what remains.</p>
 
-                <h4 id="2oz-copper-thickness">2oz copper thickness</h4>
-                <p>The electrical resistance of a PCB trace is inversely proportional to its cross sectional area. The
-                    standard copper weight is 1oz (roughly 35 µm thick). By increasing the weight of the copper to
-                    <strong class="emphasis">2oz</strong>, we effectively half the resistance. Since
-                </p>
-                <p class="math-display light-blue">\[
-                    P = I^2R\]</p>
-                <p>this halving in resistance also halves the power lost to heat by the traces. For our
-                    design, 2oz copper was used for the internal and external layers of our 4-layer board design. An
-                    added benefit of the thicker copper layer is the increased thermal conductivity which is also
-                    related
-                    to the cross sectional area of the copper. Increased thermal conductivity acts to spread out the
-                    heat
-                    generated to cooler areas of the board and where it can be transferred into the environment through
-                    conduction.
-                </p>
-
-                <h4 id="large-copper-pours-thermal-via-stitching">Large copper pours &amp; thermal via stitching</h4>
-                <p>This section is currently in development</p>
-
-                <h4 id="avoiding-thermal-reliefs">Avoiding thermal reliefs</h4>
-                <p>This section is currently in development</p>
+                <h4 id="input-capacitors">3.6.1 Input Capacitors</h4>
+                <p>The input capacitors have two main functions: to smooth out the voltage as the motors quickly start
+                    and stop, and to supply current the instant the MOSFETs switch. These are handled by a bulk
+                    electrolytic capacitor and many small ceramic capacitors, respectively.</p>
+                <p>The bulk electrolytic capacitor acts as a tank that fills and drains as the motors are rapidly ramped
+                    up and down, which smooths out large voltage swings from the motors. A through-hole, low-ESR
+                    electrolytic capacitor of <code class="amber">470&ndash;1000 &micro;F</code> is soldered onto the
+                    battery leads. In the bench test cited in <a href="#electrical-limits">Section 2.2</a> [<a href="#ref-8">8</a>], a 470
+                    &micro;F low-ESR capacitor across the battery leads cut the 30 V braking spikes to about 17.5 V.</p>
+                <p>Low-ESR ceramic capacitors sit at each high-side MOSFET drain. They supply current to the MOSFETs in
+                    the short time right after a MOSFET switches on, which prevents the voltage at the drain from
+                    sagging. <span class="light-red">Ceramic capacitors lose a large share of their capacitance under DC
+                        voltage (DC-bias derating)</span>, so 35 V X5R parts were used, and only about 40% of the rated
+                    capacitance is counted on. Each high-side drain has two 22 &micro;F, 35 V X5R capacitors in parallel
+                    (C26 to C31 on channel 1, C32 to C37 on channel 2). Two capacitors in parallel have half the
+                    equivalent series resistance (ESR) and half the equivalent series inductance (ESL) of one
+                    capacitor, so the pair presents a lower impedance to the MOSFETs at high frequency.</p>
                 <figure>
-                    <img src="../../HardwareImages/ESC/figure12.png" alt="Figure 12: Thermal relief in PCB layout">
-                    <figcaption>Figure 12: Thermal relief in PCB layout</figcaption>
+                    <img src="../../HardwareImages/ESC/figure12.png"
+                        alt="Input capacitors on each channel's motor supply and TVS diode D4">
+                    <figcaption>Figure 12: Input capacitors on each channel's motor supply and TVS diode D4
+                    </figcaption>
                 </figure>
 
-                <h2 id="summary">Summary</h2>
-                <p>This section is currently in development</p>
+                <h4 id="tvs-diode">3.6.2 TVS Diode</h4>
+                <p>The TVS diode clamps the high-voltage spikes caused by the motor and wiring inductance. It stays off
+                    at normal battery voltage and conducts when a transient pushes +BATT past its breakdown voltage,
+                    which limits the voltage the rest of the board sees (Figure 13). Its stand-off voltage must be above
+                    the 16.8 V fully charged battery, and its clamping voltage should be below the rating of every part
+                    on the battery rail.</p>
+                <p>D4, a Littelfuse <strong class="emphasis">SMDJ20A</strong> [<a href="#ref-16">16</a>], sits across the battery pads. Its
+                    <code class="amber">20 V</code> stand-off voltage keeps it off at full charge, and its <code
+                        class="amber">32.4 V</code> clamping voltage is below the MOSFETs' 40 V rating and the 10 V
+                    regulator's 35 V input rating. <span class="light-red">It is above the current-sense amplifier's 26
+                        V input rating</span>, which is listed as a known issue (<a href="#known-issues">Section
+                        1.4</a>).</p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure13.png"
+                        alt="TVS diode clamping a transient voltage (image: Eaton)">
+                    <figcaption>Figure 13: TVS diode clamping a transient voltage (image: Eaton) [<a href="#ref-17">17</a>, Fig. 7]
+                    </figcaption>
+                </figure>
 
-                <h2 id="definitions">Definitions</h2>
-                <p>This section is currently in development</p>
+                <h3 id="sensing-feedback">3.7 Sensing and Feedback</h3>
+                <p>To spin each motor in step with its rotor, each ESC channel needs back-EMF detection. The board also
+                    senses each motor's current and the battery voltage, which are useful for estimating battery life
+                    and for troubleshooting.</p>
+
+                <h4 id="back-emf-detection">3.7.1 Back-EMF Detection</h4>
+                <p>In 6-step commutation, only two of the three phases are driven at a time and the third is left
+                    floating. As the rotor's permanent magnets pass the stator windings, they generate a voltage
+                    according to Faraday's law, the back electromotive force (back-EMF). On the floating phase, the
+                    back-EMF swings from above to below the motor's neutral-point voltage (about half the battery
+                    voltage), or the reverse. The moment it crosses the neutral point is the <strong
+                        class="emphasis">zero-crossing point (ZCP)</strong>, and the next commutation step is due 30
+                    electrical degrees later.</p>
+                <p>To detect the ZCP, each phase is compared with a common (virtual neutral) node formed by resistors
+                    from the three phases, like the star point of a three-phase motor. The design uses the STM32G071's
+                    comparators, which suited the layout and keep the firmware simple; the alternative is to sample the
+                    phases with the ADC and compare them in software. <span class="light-red">The floating phase can
+                        swing up to the battery voltage (16.8 V, or more during transients), which would damage the
+                        microcontroller's inputs</span>, so each phase passes through a 10 k&#x2126; / 1 k&#x2126;
+                    divider (Figure 14). The divider ratio is about 1/11, which brings 16.8 V down to 1.53 V and a 30 V
+                    spike to 2.7 V, below the 3.3 V supply.</p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure14.png" alt="Back-EMF detection network (channel 1)">
+                    <figcaption>Figure 14: Back-EMF detection network (channel 1). The schematic note uses 16 V; at 16.8
+                        V the divider output is 1.53 V</figcaption>
+                </figure>
+
+                <h4 id="current-sensing">3.7.2 Current Sensing</h4>
+                <p>Each motor has its own current sensor, so the current of each motor can be measured separately. This
+                    can show if one motor is drawing more current than the others, which can help detect a failing
+                    motor, and the sum gives the board's total motor current. The design has two parts: the shunt
+                    resistor and the current-sense amplifier.</p>
+                <p>The shunt resistor (R2 for channel 1, R46 for channel 2) sits in the channel's motor supply, between
+                    +BATT and V_motor_1. <span class="light-red">It must handle the 50 A design maximum without
+                        burning:</span></p>
+                <p class="math-display light-blue">\[
+                    P = I^2 \cdot R = (50\text{ A})^2 \cdot 1\text{ m}\Omega = 2.5\text{ W}
+                    \]</p>
+                <p>A <strong class="emphasis">1 m&#x2126;, 3 W</strong> resistor (Stackpole CSNL2512FT1L00, 2512
+                    package) [<a href="#ref-18">18</a>] was used.</p>
+                <p>The AM32 firmware reads current from an ADC input, so a current-sense amplifier with an analog output
+                    was chosen over I&sup2;C sensors that AM32 may not support. The output must stay within the ADC's
+                    <code class="amber">0&ndash;3.3 V</code> range. With the 1 m&#x2126; shunt and 0&ndash;50 A, the
+                    shunt voltage is 0&ndash;50 mV, so the gain must be no more than 66. The TI <strong
+                        class="emphasis">INA180A2</strong> (U1, U8) [<a href="#ref-19">19</a>] has a gain of 50 V/V, which gives
+                    0&ndash;2.5 V. It runs from the 3.3 V supply. An RC filter (R3, 1 k&#x2126;, and C2, 100 nF) at the
+                    ADC pin sets a 1.6 kHz cutoff, which averages the PWM-chopped supply current. With the 12-bit ADC,
+                    one count is about 16 mA; the amplifier's offset (±500 &micro;V maximum at 12 V common mode)
+                    corresponds to about ±0.5 A.</p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure15.png" alt="Typical application circuit for the INA180">
+                    <figcaption>Figure 15: Typical application circuit for the INA180 [<a href="#ref-19">19</a>]</figcaption>
+                </figure>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure16.png" alt="Current-sense circuit for channel 1 (R2, U1)">
+                    <figcaption>Figure 16: Current-sense circuit for channel 1 (R2, U1)</figcaption>
+                </figure>
+                <p>The INA180A2 accepts input common-mode voltages from −0.2 V to +26 V, which covers the 16.8 V maximum
+                    battery voltage. However, <span class="light-red">26 V is also the absolute maximum rating of its
+                        input pins, which is below the 30 V design transient</span>. Rev 1.0 has no extra protection on
+                    these inputs, so a large enough spike on the battery rail could damage the INA180. Spikes above 26 V
+                    are not expected in normal operation with the input capacitors fitted, but this has not been
+                    measured. The next revision should add the input protection recommended in the INA180 datasheet
+                    (about 10 &#x2126; in series with each input and a Zener clamp [<a href="#ref-19">19</a>, Sec. 9.3.1]) or use a
+                    current-sense amplifier with a higher common-mode rating.</p>
+                <p><strong>Table 12: INA180A2 and shunt ratings against the application</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Rating</th>
+                            <th>Application</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Input common-mode voltage</td>
+                            <td>−0.2 V to 26 V (26 V absolute max)</td>
+                            <td>16.8 V battery</td>
+                        </tr>
+                        <tr>
+                            <td>Supply</td>
+                            <td>2.7 V to 5.5 V</td>
+                            <td>3.3 V</td>
+                        </tr>
+                        <tr>
+                            <td>Gain</td>
+                            <td>50 V/V</td>
+                            <td>2.5 V at 50 A</td>
+                        </tr>
+                        <tr>
+                            <td>Offset voltage</td>
+                            <td>±500 &micro;V max at 12 V</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>Shunt</td>
+                            <td>1 m&#x2126;, 3 W</td>
+                            <td>2.5 W at 50 A</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 id="voltage-sensing">3.7.3 Voltage Sensing</h4>
+                <p>The battery voltage is too high for a microcontroller input, so a resistor divider (R1, 100
+                    k&#x2126;; R4, 10 k&#x2126;) scales it down to an ADC pin shared by both microcontrollers
+                    (VOLT_ADC), and the firmware multiplies the reading by the inverse of the divider ratio. The 1/11
+                    ratio turns 16.8 V into 1.53 V and a 30 V spike into 2.7 V, below the <code
+                        class="amber">3.3 V</code> supply. One ADC count corresponds to about 8.9 mV of battery voltage;
+                    the 1% resistors allow about ±2% error, so a one-point calibration is useful.</p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure17.png" alt="Battery voltage divider (R1, R4)">
+                    <figcaption>Figure 17: Battery voltage divider (R1, R4)</figcaption>
+                </figure>
+
+                <h4 id="status-leds">3.7.4 Status LEDs</h4>
+                <p>Red LED D1 (with R5, 330 &#x2126;) is on whenever +3V3 is up, drawing about 3.9 mA [<a href="#ref-20">20</a>]. Green
+                    LEDs D2 and D3 (with R50 and R51, 330 &#x2126;) are driven by pin PA0 of each microcontroller for
+                    debugging, about 3.6 mA each when lit.</p>
+
+                <!-- ═════════════ 4. LAYOUT ═════════════ -->
+                <h2 id="layout-overview">4. Layout Overview</h2>
+                <p>The layout of the PCB is as important as the schematic. An ESC layout differs from a standard PCB
+                    because of the high currents and power dissipation, so many layout choices aim to reduce resistance
+                    and spread heat. The board is 4-layer, 1.6 mm thick, with 2 oz copper.</p>
+
+                <h3 id="layers">4.1 Layers</h3>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure18.png" alt="Copper layers L1 to L4">
+                    <figcaption>Figure 18: Copper layers L1 to L4</figcaption>
+                </figure>
+                <p><strong>Table 13: Layer use</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Layer</th>
+                            <th>Contents</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>F.Cu (L1)</td>
+                            <td>Signals, ground pour, power zones</td>
+                        </tr>
+                        <tr>
+                            <td>In1.Cu (L2)</td>
+                            <td>Ground plane</td>
+                        </tr>
+                        <tr>
+                            <td>In2.Cu (L3)</td>
+                            <td>Motor-supply planes, one per channel</td>
+                        </tr>
+                        <tr>
+                            <td>B.Cu (L4)</td>
+                            <td>Signals, ground and power zones</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3 id="placement">4.2 Placement</h3>
+                <p>Each channel's six MOSFETs sit along one side edge, next to its motor phase pads. The
+                    microcontrollers and gate drivers are in the center, the battery pads and 10 V regulator at the
+                    bottom, and the FC and SWD headers along the top edge. The 3.3 V regulator and the MOSFET drain
+                    capacitors are on the back.</p>
+
+                <h3 id="2oz-copper-thickness">4.3 2 oz Copper</h3>
+                <p>The electrical resistance of a PCB trace is inversely proportional to its cross-sectional area. The
+                    standard copper weight is 1 oz (about 35 &micro;m thick); <strong class="emphasis">2 oz</strong>
+                    copper (about 70 &micro;m) halves the resistance. Because power loss is proportional to resistance
+                    (P = I<sup>2</sup>R), this also halves the power lost to heat in the copper. The board was ordered
+                    with 2 oz copper on all four layers. Thicker copper also conducts heat better, spreading the
+                    MOSFETs' heat to cooler parts of the board, from where it passes to the surrounding air by
+                    convection and radiation.</p>
+
+                <h3 id="large-copper-pours-thermal-via-stitching">4.4 Copper Pours and Via Stitching</h3>
+                <p>The high-current nets are copper zones rather than tracks. Each phase node is a zone repeated on all
+                    four layers, as is +BATT at the battery tab, and each channel's motor supply has zones on L1 and L4
+                    plus its own plane on L3. Repeating a net on several layers lowers its resistance and gives its heat
+                    more copper to spread into. Via arrays under and around the MOSFETs and through the power zones join
+                    the layers.</p>
+
+                <h3 id="avoiding-thermal-reliefs">4.5 Avoiding Thermal Reliefs</h3>
+                <p>PCB design software commonly connects pads to copper pours through thermal reliefs: narrow copper
+                    spokes that limit heat flow from the pad into the pour, which makes soldering easier. On the ESC,
+                    heat dissipation and current capacity matter more, so nearly all zones on the board use solid
+                    connections instead (Figure 19). The drawback is that pins connected to large pours, such as ground
+                    and power, are much harder to hand-solder.</p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure19.png"
+                        alt="Solid (left) and thermal-relief (right) pad connections">
+                    <figcaption>Figure 19: Solid (left) and thermal-relief (right) pad connections, adapted from [<a href="#ref-21">21</a>]
+                    </figcaption>
+                </figure>
+
+                <!-- ═════════════ 5. ORDERING ═════════════ -->
+                <h2 id="ordering-and-assembly">5. Ordering and Assembly</h2>
+                <p><strong>Table 14: PCB order options</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Option</th>
+                            <th>Setting</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Layers</td>
+                            <td>4</td>
+                        </tr>
+                        <tr>
+                            <td>Dimensions</td>
+                            <td>60 &times; 68.1 mm</td>
+                        </tr>
+                        <tr>
+                            <td>Thickness</td>
+                            <td>1.6 mm</td>
+                        </tr>
+                        <tr>
+                            <td>Copper weight</td>
+                            <td>2 oz</td>
+                        </tr>
+                        <tr>
+                            <td>Smallest via (diameter / drill)</td>
+                            <td>0.6 mm / 0.3 mm</td>
+                        </tr>
+                        <tr>
+                            <td>Smallest track width</td>
+                            <td>0.2 mm</td>
+                        </tr>
+                        <tr>
+                            <td>Surface finish</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>Solder mask / silkscreen colour</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>Stencil</td>
+                            <td>Top side</td>
+                        </tr>
+                        <tr>
+                            <td>Assembly</td>
+                            <td>Hand assembled; top side reflowed with a stencil, back side hand-soldered</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p><strong>Assembly notes:</strong></p>
+                <ul>
+                    <li>The microcontrollers (UFQFPN32), gate drivers (VQFN24) and MOSFETs (PowerFLAT 5 &times; 6) have
+                        pads underneath and cannot be soldered with an iron alone; they are reflowed with the top-side
+                        stencil.</li>
+                    <li>Most passives are 0402, which is difficult to place by hand (<a href="#known-issues">Section
+                            1.4</a>).</li>
+                    <li>Pads connected to the solid power and ground pours need extra heat to hand-solder (<a
+                            href="#avoiding-thermal-reliefs">Section 4.5</a>).</li>
+                    <li>Leave solder bridges JP1 and JP2 open until bring-up reaches them (<a
+                            href="#bring-up-procedure">Section 6.1</a>).</li>
+                    <li>The bulk electrolytic capacitor is soldered to the battery leads, not the board.</li>
+                </ul>
+
+                <!-- ═════════════ 6. BRING-UP AND TESTING ═════════════ -->
+                <h2 id="bring-up-and-testing">6. Bring-Up and Testing</h2>
+
+                <h3 id="bring-up-procedure">6.1 Bring-Up Procedure</h3>
+                <p>Each Rev 1.0 board was brought up in stages. The 10 V and 3.3 V outputs reach their loads through
+                    solder bridges JP1 (+10V) and JP2 (+3V3), which stay open until the stage before has passed, so each
+                    rail is checked before it powers anything downstream.</p>
+                <ol class="numbered-list">
+                    <li>Assemble the board with JP1 and JP2 open.</li>
+                    <li>With no power applied, check +BATT, +10V and +3V3 for shorts to GND, and check continuity on the
+                        motor pads and the FC header (J3).</li>
+                    <li>Close JP1.</li>
+                    <li>Apply 15 V to the battery pads from a bench supply, current-limited to about 250 mA where the
+                        supply allows, and measure +10V at the output of U5.</li>
+                    <li>Remove power and disconnect the motors. Measure the resistance from each motor phase pad to GND.
+                    </li>
+                    <li>Apply 15 V again. With the gate drivers idle, measure the voltage on each phase. Then connect a
+                        10 k&#x2126; resistor from +BATT to the phase and measure the phase voltage again.</li>
+                    <li>If all six phases pass, close JP2.</li>
+                    <li>Apply power and measure +3V3 at the output of U6.</li>
+                    <li>Flash both microcontrollers through their SWD headers (J1 and J2) and confirm that each flash
+                        completes.</li>
+                </ol>
+                <p>Steps 5 and 6 check each half-bridge before the microcontroller can drive it. An intact phase reads
+                    about <code class="amber">10.9 k&#x2126;</code> to GND through its back-EMF divider (R25, 10
+                    k&#x2126;, in series with R24, 1 k&#x2126;, in parallel with the network to the common node). With
+                    10 k&#x2126; to a 15 V supply, it settles near <code class="amber">7.8 V</code>. A shorted low-side
+                    MOSFET holds the phase near 0 V, and a shorted high-side MOSFET holds it at the supply voltage.</p>
+                <p><strong>Table 15: DC checks and expected values</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Check</th>
+                            <th>Point</th>
+                            <th>Condition</th>
+                            <th>Expected</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>10 V regulator (U5)</td>
+                            <td>+10V</td>
+                            <td>15 V in, JP1 closed, JP2 open</td>
+                            <td>9.72 V to 10.29 V</td>
+                        </tr>
+                        <tr>
+                            <td>Phase resistance</td>
+                            <td>Each phase pad to GND</td>
+                            <td>No power, motors disconnected</td>
+                            <td>About 10.9 k&#x2126;</td>
+                        </tr>
+                        <tr>
+                            <td>Phase voltage, idle</td>
+                            <td>Each phase pad</td>
+                            <td>15 V in, gate drivers idle</td>
+                            <td>Below 1 V</td>
+                        </tr>
+                        <tr>
+                            <td>Phase voltage with 10 k&#x2126; from +BATT</td>
+                            <td>Each phase pad</td>
+                            <td>15 V in</td>
+                            <td>About 7.8 V</td>
+                        </tr>
+                        <tr>
+                            <td>3.3 V regulator (U6)</td>
+                            <td>+3V3</td>
+                            <td>15 V in, JP1 and JP2 closed</td>
+                            <td>3.27 V to 3.33 V</td>
+                        </tr>
+                        <tr>
+                            <td>Firmware</td>
+                            <td>U3 and U2 through J1 and J2</td>
+                            <td>SWD probe</td>
+                            <td>Flash completes and verifies</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p>The 10 V window comes from the 0.8 V ±1% reference and the 1% divider resistors (R6, 115 k&#x2126;;
+                    R7, 10 k&#x2126;). The 3.3 V window is the AZ1117C's ±1% output accuracy. Rev 1.0 passed these
+                    checks: the 10 V and 3.3 V regulators came up, and the microcontrollers flashed and generated PWM.
+                    The readings were checked against these windows but not recorded; record them on the next
+                    revision's bring-up.</p>
+
+                <h3 id="thermal-current-bench-test">6.2 Thermal and Current Bench Test</h3>
+                <p>The ESC was run on the bench at fixed throttle settings of 25%, 50%, 75% and 100%, driving one motor
+                    with a propeller. The motor current (motor 1) and battery voltage were read from the team's desktop
+                    app, and the MOSFET temperature was measured with a handheld thermal camera aimed at the channel's
+                    MOSFETs (Figure 20). Both screens were filmed and synchronized by their audio, and the readings were
+                    extracted from the video [<a href="#ref-22">22</a>]. The MOSFET temperature is the hottest reading on the MOSFETs in
+                    each 5 s window. Tests with both motors running were also recorded, but the camera had to be held
+                    farther back to fit both motors in view, so the MOSFETs were too small in the thermal image and read
+                    low; those tests are left out.</p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure20.png"
+                        alt="Bench test setup: (a) ESC board mounted between the two test motors; (b) thermal camera aimed at the board during a run">
+                    <figcaption>Figure 20: Bench test setup: (a) ESC board mounted between the two test motors; (b)
+                        thermal camera aimed at the board during a run</figcaption>
+                </figure>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure21.png"
+                        alt="Thermal camera view at 100% throttle, about 31 s after motor start">
+                    <figcaption>Figure 21: Thermal camera view at 100% throttle, about 31 s after motor start. The
+                        crosshair is on the channel 1 MOSFETs (103.8 °F, 39.9 °C); the bright object at the top is the
+                        motor</figcaption>
+                </figure>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure22.png"
+                        alt="Motor current (a) and electrical power (b) vs. throttle for a single motor with propeller">
+                    <figcaption>Figure 22: Motor current (a) and electrical power (b) vs. throttle for a single motor
+                        with propeller on the bench. Power is battery voltage times motor current. Lines are power-law
+                        fits (current &prop; throttle<sup>2.5</sup>, power &prop; throttle<sup>2.4</sup>)</figcaption>
+                </figure>
+                <p>Motor current increased steeply with throttle, from <code class="amber">0.55 A</code> at 25% to
+                    <code class="amber">17.6 A</code> at 100% (Figure 22). The power-law fit gives current proportional
+                    to throttle<sup>2.5</sup>, so going from 50% to 100% throttle raised the current by a factor of
+                    about 6 (3.0 A to 17.6 A). Electrical power followed the same trend, from 8 W to 233 W per motor.
+                    This is the expected behavior for a propeller load, where the power needed rises roughly with the
+                    cube of motor speed. At full throttle, four motors would draw about 70 A from the battery, and each
+                    dual-channel ESC board would carry about 35 A. These are static bench values; current in flight will
+                    differ somewhat because of the airflow through the propeller.</p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure23.png"
+                        alt="ESC MOSFET temperature rise vs. time at 25%, 50%, 75% and 100% throttle">
+                    <figcaption>Figure 23: ESC MOSFET temperature rise vs. time at 25%, 50%, 75% and 100% throttle.
+                        Bench test with a single motor and propeller; temperatures measured with a thermal camera.
+                        Points are the hottest reading on the MOSFETs in each 5 s window, solid lines are curve fits of
+                        the form &Delta;T = A(1 − e<sup>−t/&tau;</sup>) + Bt with &tau; = 6 s, and dotted lines are
+                        extrapolations of the fits</figcaption>
+                </figure>
+                <p>The MOSFET temperature rise had two parts (Figure 23). In the first 15 to 20 s the MOSFETs warmed
+                    quickly, with a time constant of about 6 s, to a level set by the current: about 0.5 °C at 25%, 1.7
+                    °C at 50%, 8.5 °C at 75% and 12.5 °C at 100% throttle. After that the temperature kept climbing
+                    slowly as the whole board heated, at about 1.6 °C/min at 50% and 6.1 °C/min at 100%; no slow climb
+                    was measurable at 25%. The largest rise measured was about 16 °C after 35 s at 100% throttle, and the
+                    hottest MOSFET reading in any single-motor test was 39.9 °C. None of the runs reached a steady
+                    temperature, so the dotted extensions assume the slow climb continues at the same rate. The 75% run
+                    lasted only 17 s, which is too short to measure the slow climb, so its rate was interpolated between
+                    the 50% and 100% runs.</p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure24.png"
+                        alt="ESC MOSFET temperature rise 15 s after motor start vs. motor current">
+                    <figcaption>Figure 24: ESC MOSFET temperature rise 15 s after motor start vs. motor current, taken
+                        from the curve fits in Figure 23. The line is a least-squares fit through the origin (0.78 °C/A)
+                    </figcaption>
+                </figure>
+                <p>The temperature rise 15 s after motor start increased in proportion to motor current, at about
+                    <code class="amber">0.78 °C per amp</code> (Figure 24). Losses from MOSFET on-resistance alone would
+                    grow with the square of current, so this result suggests that losses which grow roughly linearly
+                    with current, such as switching losses, make up most of the heating at these currents. With only
+                    four points the exact exponent is uncertain, but over this range the heating does not follow the
+                    square of current. The worst-case projection in <a href="#projected-flight-temperatures">Section
+                        6.3</a> scales heating with the square of current, so it overestimates the temperature in that
+                    respect.</p>
+                <p><strong>Table 16: Single-motor bench test results</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Throttle (%)</th>
+                            <th>Motor Current (A)</th>
+                            <th>Battery Voltage (V)</th>
+                            <th>Electrical Power (W)</th>
+                            <th>Run Time (s)</th>
+                            <th>MOSFET Rise at 15 s (°C)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>25</td>
+                            <td>0.55</td>
+                            <td>14.63</td>
+                            <td>8</td>
+                            <td>56.5</td>
+                            <td>0.5</td>
+                        </tr>
+                        <tr>
+                            <td>50</td>
+                            <td>2.98</td>
+                            <td>14.18</td>
+                            <td>42</td>
+                            <td>55.5</td>
+                            <td>2.0</td>
+                        </tr>
+                        <tr>
+                            <td>75</td>
+                            <td>8.66</td>
+                            <td>13.81</td>
+                            <td>120</td>
+                            <td>17.0</td>
+                            <td>8.5</td>
+                        </tr>
+                        <tr>
+                            <td>100</td>
+                            <td>17.60</td>
+                            <td>13.26</td>
+                            <td>233</td>
+                            <td>34.5</td>
+                            <td>13.0</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3 id="projected-flight-temperatures">6.3 Projected Flight Temperatures</h3>
+                <p>The bench runs were too short to reach a steady temperature, and a full flight lasts several minutes,
+                    so the fitted heating model was extended until the battery runs out. Both projections assume four
+                    motors at constant throttle, 80% of the battery capacity used, both ESC channels at equal throttle
+                    (the slow board heating doubled), no cooling from airflow, and an <code class="amber">85 °C</code>
+                    component limit.</p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure25.png"
+                        alt="Projected ESC MOSFET temperature vs. time at constant throttle, nominal case">
+                    <figcaption>Figure 25: Projected ESC MOSFET temperature vs. time at constant throttle for the
+                        nominal case: 20 °C ambient, 1500 mAh 4S battery, both ESC channels at equal throttle, no
+                        airflow cooling. Markers show when the battery is depleted (80% of capacity used); dashed lines
+                        continue the projection beyond battery capacity</figcaption>
+                </figure>
+                <p>With the 1500 mAh battery on a 20 °C day, the battery is depleted well before the MOSFETs approach
+                    the 85 °C limit at every throttle setting (Figure 25). The hottest case is 100% throttle, where the
+                    battery is depleted after 61 s with the MOSFETs at about 50 °C, 35 °C below the limit. At 50%
+                    throttle the battery lasts 6.0 min and the MOSFETs reach about 46 °C, slightly hotter than at 75% (44
+                    °C after 2.1 min) because the slow board heating has more time to build up. At 25% throttle the
+                    battery lasts about 33 min and the MOSFETs warm by only about 0.5 °C. If the battery lasted
+                    indefinitely, the MOSFETs would reach 85 °C after about 3.9 min at 100% throttle and about 10 min at
+                    75%.</p>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure26.png"
+                        alt="Projected ESC MOSFET temperature vs. time at constant throttle, worst case">
+                    <figcaption>Figure 26: Projected ESC MOSFET temperature vs. time at constant throttle for the worst
+                        case: 35 °C ambient, 2200 mAh 4S battery holding 3.7 V/cell under load, both ESC channels at
+                        equal throttle, no airflow cooling. Markers show when the battery is depleted (80% of capacity
+                        used); dashed lines continue the projection beyond battery capacity</figcaption>
+                </figure>
+                <p>Under the worst-case assumptions the battery is still depleted before the MOSFETs reach 85 °C at
+                    every throttle setting, but <span class="light-red">the margin at full throttle is small</span>
+                    (Figure 26). At 100% throttle the battery is depleted after 72 s with the MOSFETs at about 82 °C, 3
+                    °C below the limit; the projection would reach 85 °C at about 81 s, 9 s after the battery is
+                    depleted. At 50% and 75% throttle the MOSFETs reach about 72 °C (after 8.1 min) and 69 °C (after 2.7
+                    min). At 25% throttle they stay near 40 °C for the full 47 min. This case combines several
+                    conservative assumptions: a 35 °C day, a larger battery that holds a higher voltage under load
+                    (which raises the motor current by up to 25%), heating scaled with the square of current, the
+                    highest fitted rate of slow board heating, no cooling from airflow, and continuous throttle with no
+                    breaks. A real flight is unlikely to combine all of these, so actual MOSFET temperatures should be
+                    lower.</p>
+                <p><strong>Table 17: Projected flight time and MOSFET temperature at battery depletion</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Throttle (%)</th>
+                            <th>Nominal: Flight Time (min)</th>
+                            <th>Nominal: MOSFET (°C)</th>
+                            <th>Worst Case: Flight Time (min)</th>
+                            <th>Worst Case: MOSFET (°C)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>25</td>
+                            <td>32.9</td>
+                            <td>25.5</td>
+                            <td>47.2</td>
+                            <td>40.5</td>
+                        </tr>
+                        <tr>
+                            <td>50</td>
+                            <td>6.0</td>
+                            <td>45.8</td>
+                            <td>8.1</td>
+                            <td>72.5</td>
+                        </tr>
+                        <tr>
+                            <td>75</td>
+                            <td>2.1</td>
+                            <td>44.2</td>
+                            <td>2.7</td>
+                            <td>69.3</td>
+                        </tr>
+                        <tr>
+                            <td>100</td>
+                            <td>1.0</td>
+                            <td>50.0</td>
+                            <td>1.2</td>
+                            <td>82.2</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3 id="test-limitations">6.4 Test Limitations</h3>
+                <ul>
+                    <li>Temperatures are surface readings from the center spot of a handheld thermal camera aimed at the
+                        MOSFETs by hand. The spot can take in some of the cooler board around the MOSFETs, so readings
+                        may be somewhat low, and the internal (junction) temperature of a MOSFET is higher than its
+                        surface temperature.</li>
+                    <li>Only motor 1's current was recorded; the projections assume motor 2 draws the same current.</li>
+                    <li>The dual-motor tests were left out because the camera was held farther back to fit both motors
+                        in view, which made the MOSFETs too small in the thermal image and their readings low. Heating
+                        from both ESC channels is modeled by doubling the slow board heating rate measured with one
+                        channel.</li>
+                    <li>Runs lasted 17 s to 57 s, so the board never reached a steady temperature. The projections
+                        continue the fitted slow heating rate in a straight line and do not account for the board
+                        leveling off.</li>
+                    <li>All tests were static bench runs. In flight, airflow from the propellers and forward motion
+                        would cool the board, which the projections do not include.</li>
+                </ul>
+
+                <h3 id="remaining-tests">6.5 Remaining Tests</h3>
+                <ul>
+                    <li>Capture the battery rail with an oscilloscope during hard throttle changes, to measure the real
+                        transient size against the INA180's 26 V rating.</li>
+                    <li>Check the current-sense reading against a clamp meter or bench supply, and calibrate the
+                        battery-voltage reading.</li>
+                    <li>Measure U5's temperature with the FC and VTX connected (<a href="#power-budget">Section
+                            2.3</a>).</li>
+                    <li>Verify DShot command reception and telemetry on both channels with the FC.</li>
+                    <li>Run a longer thermal test until the board reaches a steady temperature, and repeat the
+                        dual-motor test with the camera close to the board.</li>
+                </ul>
+
+                <!-- ═════════════ REFERENCES ═════════════ -->
+                <h2 id="references">References</h2>
+                <div style="word-break: break-word;">
+                    <p id="ref-1">[1] M. Smith, "Flight Controller Design Justification Document," OSCAR senior design
+                        project, Rev. B, Nov. 2026.</p>
+                    <p id="ref-2">[2] OSCAR team, "GNSS Design Justification Document," OSCAR senior design project,
+                        2026.</p>
+                    <p id="ref-3">[3] OSCAR team, "OSCAR Electronic Speed Controller Rev 1.0: KiCad schematic, PCB layout
+                        and bill of materials," 2026.</p>
+                    <p id="ref-4">[4] STMicroelectronics, "STM32G071x8/xB: Arm Cortex-M0+ 32-bit MCU, up to 128 KB Flash,
+                        36 KB RAM, 4x USART, timers, ADC, DAC, comm. I/Fs, 1.7-3.6 V," Datasheet DS12232, Rev. 5, Jun.
+                        2025. [Online]. Available: <a
+                            href="https://www.st.com/en/microcontrollers-microprocessors/stm32g071kb.html">st.com
+                            STM32G071KB</a></p>
+                    <p id="ref-5">[5] Texas Instruments, "DRV8300U: 100V three-phase BLDC gate driver," Datasheet
+                        SLVSGY3B, Jul. 2022, rev. Jun. 2025. [Online]. Available: <a
+                            href="https://www.ti.com/lit/ds/symlink/drv8300u.pdf">ti.com DRV8300U datasheet</a></p>
+                    <p id="ref-6">[6] STMicroelectronics, "STL165N4F8AG: Automotive-grade N-channel 40 V, 2.6 m&#x2126;
+                        max., 154 A STripFET F8 Power MOSFET in a PowerFLAT 5x6 package," Datasheet DS14245, Rev. 3.
+                        [Online]. Available: <a
+                            href="https://www.st.com/resource/en/datasheet/stl165n4f8ag.pdf">st.com STL165N4F8AG
+                            datasheet</a></p>
+                    <p id="ref-7">[7] AM32 contributors, "AM32 ESC firmware," GitHub repository (targets.h, STM32G071
+                        targets). [Online]. Available: <a
+                            href="https://github.com/am32-firmware/AM32">github.com/am32-firmware/AM32</a>. Accessed:
+                        Nov. 29, 2026.</p>
+                    <p id="ref-8">[8] Unmanned Tech, "ESC voltage spikes tested: Capacitors, TVS diodes, and the fires
+                        they stop," Unmanned Tech Blog (tests by C. Rosser). [Online]. Available: <a
+                            href="https://blog.unmanned.tech/prevent-esc-voltage-spikes-capacitors-tvs-diodes-drone-fires/">blog.unmanned.tech</a>.
+                        Accessed: Nov. 29, 2026.</p>
+                    <p id="ref-9">[9] OSCAR team, "OSCAR ESC engineering workbook," OSCAR_ESC_Computations.xlsx, Nov.
+                        2026.</p>
+                    <p id="ref-10">[10] OSCAR team, "OSCAR engineering workbook," OSCAR_Computations.xlsx, 2026.</p>
+                    <p id="ref-11">[11] Taiyo Yuden, "MCASG168SB7104KTNA1J (formerly GMK107B7104KA-T) characteristic
+                        data," TY-COMPAS. [Online]. Available: <a
+                            href="https://ds.yuden.co.jp/TYCOMPAS/ut/detail?pn=MCASG168SB7104KTNA1J&amp;u=M">ds.yuden.co.jp</a>.
+                        Accessed: Nov. 29, 2026.</p>
+                    <p id="ref-12">[12] Taiyo Yuden, "MSAST168SB7105KTNA01 (formerly TMK107B7105KA-T) characteristic
+                        data," TY-COMPAS. [Online]. Available: <a
+                            href="https://ds.yuden.co.jp/TYCOMPAS/ut/detail?pn=MSAST168SB7105KTNA01&amp;u=M">ds.yuden.co.jp</a>.
+                        Accessed: Nov. 29, 2026.</p>
+                    <p id="ref-13">[13] Diodes Incorporated, "AP63200/AP63201/AP63203/AP63205: 3.8V to 32V input, 2A
+                        low IQ synchronous buck with enhanced EMI reduction," Datasheet DS41326, Rev. 3-2, Nov. 2024.
+                        [Online]. Available: <a
+                            href="https://www.diodes.com/assets/Datasheets/AP63200-AP63201-AP63203-AP63205.pdf">diodes.com
+                            AP6320x datasheet</a></p>
+                    <p id="ref-14">[14] Bourns, "SRN6045 series: Semi-shielded power inductors," Datasheet, Rev. 01/20,
+                        Jan. 2020. [Online]. Available: <a
+                            href="https://www.bourns.com/docs/Product-Datasheets/SRN6045.pdf">bourns.com SRN6045
+                            datasheet</a></p>
+                    <p id="ref-15">[15] Diodes Incorporated, "AZ1117C: Low dropout linear regulator," Datasheet DS36676,
+                        Rev. 5-2. [Online]. Available: <a
+                            href="https://www.diodes.com/assets/Datasheets/AZ1117C.pdf">diodes.com AZ1117C
+                            datasheet</a></p>
+                    <p id="ref-16">[16] Littelfuse, "TVS diodes, surface mount, 3000W: SMDJ series," Datasheet, Rev.
+                        JC.02/27/25 v.2, Feb. 2025. [Online]. Available: <a
+                            href="https://www.littelfuse.com/assetdocs/tvs-diodes-smdj-datasheet?assetguid=2d9772b3-822b-4362-914d-b74e0a706638">littelfuse.com
+                            SMDJ datasheet</a></p>
+                    <p id="ref-17">[17] B. Schweber, "Use transient voltage suppression diodes to ruggedize circuits and
+                        maintain electrical integrity," DigiKey, Oct. 17, 2023. [Online]. Available: <a
+                            href="https://www.digikey.hk/en/articles/use-tvs-diodes-to-ruggedize-circuits-for-electrical-integrity">digikey.hk</a>
+                    </p>
+                    <p id="ref-18">[18] Stackpole Electronics, "CSNL series: Metal alloy current sensing chip resistor,"
+                        Datasheet, Aug. 2026. [Online]. Available: <a
+                            href="https://www.seielect.com/catalog/sei-csnl.pdf">seielect.com CSNL datasheet</a></p>
+                    <p id="ref-19">[19] Texas Instruments, "INAx180 low- and high-side voltage output, current-sense
+                        amplifiers," Datasheet SBOS741H, Apr. 2017, rev. Jul. 2022. [Online]. Available: <a
+                            href="https://www.ti.com/lit/ds/symlink/ina180.pdf">ti.com INA180 datasheet</a></p>
+                    <p id="ref-20">[20] Lite-On Technology, "LTST-C171KRKT" and "LTST-C171KGKT" chip LED datasheets.
+                        [Online]. Available: <a href="https://www.lcsc.com/datasheet/C284871.pdf">C284871</a> and <a
+                            href="https://www.lcsc.com/datasheet/C98224.pdf">C98224</a>. Accessed: Nov. 29, 2026.</p>
+                    <p id="ref-21">[21] PCB Directory Editorial Team, "What are thermal relief pads in PCBs?" PCB
+                        Directory. [Online]. Available: <a
+                            href="https://pcbdirectory.com/community/what-are-thermal-relief-pads-in-pcbs">pcbdirectory.com</a>.
+                        Accessed: Nov. 29, 2026.</p>
+                    <p id="ref-22">[22] OSCAR team, "ESC thermal bench test: videos and analysis," Nov. 2026.</p>
+                </div>
+
+                <!-- ═════════════ APPENDIX ═════════════ -->
+                <h2 id="appendix-a">Appendix A: Bench Test Time Histories</h2>
+                <figure>
+                    <img src="../../HardwareImages/ESC/figure27.png"
+                        alt="Motor current, ESC MOSFET temperature and battery voltage vs. time for the single-motor bench tests">
+                    <figcaption>Figure 27: Motor current, ESC MOSFET temperature and battery voltage vs. time for the
+                        single-motor bench tests at 25%, 50%, 75% and 100% throttle (t = 0 at motor start). Gaps in the
+                        current and voltage traces are periods when the app display froze. MOSFET points are the hottest
+                        thermal camera reading in each 5 s window; lines are curve fits. Dashed lines mark full (4.2
+                        V/cell), nominal (3.7 V/cell) and empty (3.0 V/cell) battery voltage</figcaption>
+                </figure>
+                <p>Current was steady during each run once the throttle ramp finished, about 4 s after motor start. At
+                    100% throttle the current fell from about 18.0 A to 16.7 A over the run as the battery voltage
+                    dropped from 13.4 V to 12.9 V, which matches current scaling with the square of battery voltage, the
+                    assumption used to raise the current in the worst-case projection. The battery voltage dropped by
+                    about 1.5 V when the motor started at 100% throttle (14.9 V to 13.4 V), which corresponds to a
+                    battery and wiring resistance of roughly 85 m&#x2126;. At 25% throttle the battery voltage stayed
+                    near 14.6 V, and at 50% it fell gradually to about 13.8 V by the end of the run. MOSFET temperatures
+                    started between 23 °C and 26 °C and peaked at 28 °C (25%), 28 °C (50%), 31 °C (75%) and 40 °C
+                    (100%), all well below the 85 °C limit.</p>
 
             </section>
 
