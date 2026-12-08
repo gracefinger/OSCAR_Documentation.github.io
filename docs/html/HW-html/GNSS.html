@@ -1170,7 +1170,8 @@
                             high frequency noise on the rail that could be radiating such from the 2.4GHz and 5.8GHz
                             antennas for the Radio Master and Video transmitter system. The effect of the 1.1Mhz ripple
                             on sensitivity was not characterized.</p>
-                        <p>Backup battery. BT1 is a CR2032 coin cell on the Teseo's VBAT pin, with C6 (0.1uF) for local
+                        <p><strong>Backup battery</strong>. BT1 is a CR2032 coin cell on the Teseo's VBAT pin, with C6
+                            (0.1uF) for local
                             decoupling. VBAT powers the module's backup domain, the RTC and 32KB of backup SRAM, which
                             is able to accomplish two things.</p>
                         <p>The first feature having a backup battery allows a faster fix, with the clock and stored data
@@ -1200,7 +1201,8 @@
                         <p>The LNA is powered from the Teseo's VCC_RF pin, which UM2231 describes as a filtered output
                             of the module's VCC supply, meant for powering an external LNA. The TI TLV75528 LDO (U5)
                             takes VCC_RF down to 2.8V for the LNA. Its EN pin is tied to IN, so it turns on whenever
-                            VCC_RF does. For its operating range, the BGA725L6 is rated for l.5V - 3.3V with a 3.6V
+                            VCC_RF does.</p>
+                        <p>For its operating range, the BGA725L6 is rated for l.5V - 3.3V with a 3.6V
                             absolute maximum. For the Keysight ADS simulations, the only s-parameter model available
                             was one biased at 2.8V and thus that was the choice for implementing the regulator at this
                             voltage.</p>
@@ -1219,7 +1221,7 @@
                             <tbody>
                                 <tr>
                                     <td>Input range</td>
-                                    <td>1.45–5.5 V</td>
+                                    <td>1.45-5.5 V</td>
                                     <td>VCC_RF ≈ 3.27 V</td>
                                 </tr>
                                 <tr>
@@ -1235,7 +1237,7 @@
                                 <tr>
                                     <td>Accuracy</td>
                                     <td>±1%</td>
-                                    <td>2.77–2.83 V, inside the LNA's 1.5–3.3 V range</td>
+                                    <td>2.77-2.83 V, inside the LNA's 1.5-3.3 V range</td>
                                 </tr>
                                 <tr>
                                     <td>Capacitors</td>
@@ -1244,8 +1246,6 @@
                                 </tr>
                             </tbody>
                         </table>
-                        <p>VCC_RF turns off when the Teseo enters hardware standby, so the LNA powers down
-                            automatically.</p>
 
                         <h3 id="gnss-rf-path">3.5 GNSS RF Path</h3>
                         <p>The RF path carries the satellite signal from the antenna to the Teseo's RF input. It has
@@ -1257,11 +1257,18 @@
                             This front end is not original to this board. It follows ST's Teseo-LIV3 hardware manual
                             (UM2231), whose reference design uses the same BGA725L6 LNA and the B4327 SAW filter.</p>
                         <!-- Figure 10 placeholder: RF path schematic. -->
+                        <p>Note for anyone reusing this design: the match depends on the layout. ADS simulated the real
+                            copper on the JLC04161H-7628 stackup, so changing the stackup, trace widths or part spacing
+                            will change the results in Section 3.5.4. Copy the RF layout from Section 4.2 along with the
+                            schematic</p>
 
                         <h4 id="antenna-choice">3.5.1 Antenna Choice</h4>
-                        <p>The Linx ANT-GNSSCP-TH18L1 is an 18 x 18 x 4 mm ceramic patch antenna. It is soldered by a
-                            single
-                            feed pin and held with an adhesive pad.</p>
+                        <p>The antenna is a Linx ANT-GNSSCP-TH18L1, an 18x18x4 mm ceramic patch. It connects
+                            through a single through-hole feed pin and is held to the board with a double-sided adhesive
+                            pad.
+                            The adhesive is not rated for reflow, so the antenna is fitted by hand after every other
+                            part
+                            (Section 5).</p>
                         <!-- Figure 11 placeholder: Linx RHCP Antenna. -->
                         <table>
                             <thead>
@@ -1294,27 +1301,41 @@
                                 </tr>
                             </tbody>
                         </table>
-                        <p>GNSS satellites transmit right-hand circularly polarized signals. Reflections from the ground
+                        <p><strong>Why a patch? </strong>GNSS satellites transmit right-hand circularly polarized
+                            signals. Reflections from the ground
                             or
                             drone frame flip to left-hand polarization, so an RHCP patch naturally rejects much of this
                             multipath. A chip antenna is smaller but linearly polarized and omnidirectional, so it also
                             picks
                             up reflections.</p>
-                        <p>The passive antenna was chosen primarily for the design challenge and the opportunity to
-                            simulate,
-                            lay out, and assemble part of the RF path. The antenna is on the bottom layer because of
-                            board
-                            size; this also puts the board's ground planes between the antenna and noisy digital parts.
-                            The
-                            board is mounted bottom-up so the antenna faces the sky.</p>
-                        <p>Linx measured this antenna on a 70 x 70 mm ground plane while this board is 60 x 60 mm. The
-                            smaller
-                            ground plane can shift tuning slightly and cost some gain.</p>
-
+                        <p><strong>Why passive instead of an active antenna?</strong> This choice was primarily taken
+                            for a sense of
+                            design
+                            challenge more than performance. Having more experience simulating, layout, and assembling
+                            part
+                            of the RF path was of the designers interests.</p>
+                        <p><strong>Why on the bottom layer?</strong> Board size forced it, since every other part sits
+                            on the top side.
+                            It is also
+                            the arrangement ST recommends. UM2231 states that mounting the patch on the side opposite
+                            the module gives the best GNSS performance. The solid ground on L4 is the antenna’s ground
+                            plane, and it also shields the antenna from the digital parts on top. The board mounts
+                            bottom side
+                            up, so the antenna faces the sky. The antenna sits at the center of the board, which is
+                            where Linx
+                            recommends placing it on the ground plane.</p>
+                        <p><strong>Ground plane size</strong>. Linx's numbers come from a 70x70 mm ground plane, and
+                            this board is 60x60
+                            mm (Section 2.1). Linx notes that ground plane size affects the antenna’s VSWR and beam
+                            width,
+                            so treat the table as a best case. The antenna was not characterized on its own on this
+                            board.</p>
                         <h4 id="lna-choice">3.5.2 LNA Choice</h4>
-                        <p>The Infineon BGA725L6 is a silicon-germanium LNA built specifically for GNSS (1550–1615 MHz)
-                            in a
-                            0.7 x 1.1 mm package.</p>
+                        <p>The LNA is an Infineon BGA725L6, a silicon-germanium LNA made for GNSS (1550 to 1615
+                            MHz) in a 0.7x1.1 mm package. It needs only one external part, a series inductor on the
+                            input.
+                            PON is tied to VCC, so the LNA turns on whenever U5 does (Section 3.4.3).
+                        </p>
                         <!-- Figure 12 placeholder: BGA725L6 block diagram, from the Infineon datasheet. -->
                         <table>
                             <thead>
@@ -1352,32 +1373,44 @@
                                 </tr>
                             </tbody>
                         </table>
-                        <p>The Friis equation shows why the LNA comes first:</p>
+                        <p><strong>Why the LNA comes first</strong>. The Friis equation says the first stage in a chain
+                            dominates the total
+                            noise figure, because everything after it is divided by its gain:</p>
                         <p class="math-display light-blue">\[
                             F_{\mathrm{total}} = F_1 + \frac{F_2-1}{G_1}
                             + \frac{F_3-1}{G_1G_2}+\cdots
                             \]</p>
-                        <p>With the LNA first, its 0.65 dB noise figure sets the system. Putting the SAW filter first
-                            would
-                            add approximately 1 dB loss directly, giving roughly 1.9 dB total instead of 1.0 dB. The
-                            tradeoff
-                            is that the LNA sees strong out-of-band signals before filtering, which is why it runs at
-                            2.8 V
-                            for better linearity and the ELRS antenna should be kept at least 20–30 cm away.</p>
-                        <p>Infineon's application circuit uses a series inductor to match the LNA input. Here L2 = 8.2
-                            nH was
-                            re-tuned in ADS to absorb antenna pad parasitics. C3 (27 pF) is a DC block: at 1.575 GHz its
-                            reactance is approximately:</p>
-                        <p class="math-display light-blue">\[
-                            |X_C|=\frac{1}{2\pi f C}
-                            =\frac{1}{2\pi(1.575\ \mathrm{GHz})(27\ \mathrm{pF})}
-                            \approx 3.7\ \Omega.
-                            \]</p>
+                        <p>Here F and G are each stage's noise factor and gain as linear ratios, not dB. With the LNA
+                            first,
+                            its 0.65 dB noise figure sets the system. With the SAW filter first, its ~1 dB loss adds
+                            directly, for
+                            roughly 1.9 dB total instead of 1.0 dB (Section 3.5.4).</p>
+                        <p>The tradeoff is that the LNA sees strong out of band signals, like our own ELRS and VTX
+                            transmitters, before anything filters them. If one of them pushes the LNA into compression,
+                            the
+                            SAW after it cannot undo that. Keep the ELRS and VTX antennas as far from the GNSS board as
+                            the frame allows.</p>
+                        <p><strong>Why 2.8 V</strong>. The main reason is that Infineon's S-parameter model, which the
+                            ADS simulation
+                            uses, is biased at 2.8 V (Section 3.4.3). Gain, noise figure and current are the same at 1.8
+                            V and
+                            2.8 V. The datasheet does show better out-of-band linearity at 2.8 V (IIP3 of -2 dBm vs -5
+                            dBm), which helps with the transmitters above.</p>
+                        <p><strong>Input network</strong>. Infineon's application circuit matches the input with a
+                            single 7.5 nH series
+                            inductor. We use L2 = 8.2 nH, re-tuned in ADS to absorb the antenna pad parasitics. C3 (27
+                            pF)
+                            is a DC block that is self resonant, which Infineon lists as optional. It keeps any DC on
+                            the antenna
+                            side, including test equipment, off the AI pin, which is rated to only 0.9 V. At 1.575 GHz.
+                        </p>
 
                         <h4 id="saw-filter-choice">3.5.3 SAW Filter Choice</h4>
-                        <p>The RF360 (Qualcomm) B39162B4327P810 is a 1.4 x 1.1 mm SAW filter that needs no matching
-                            components. It passes the three bands the Teseo can track with about 1 dB loss and rejects
-                            everything else.</p>
+                        <p>The SAW filter is an RF360 (Qualcomm) B39162B4327P810 in a 1.4x1.1 mm package. It is a
+                            50 Ω part and needs no matching components. It passes the GPS, GLONASS and BeiDou bands
+                            the Teseo can track, with a typical loss of 1.0 dB at GPS L1 and 1.4 dB at GLONASS and
+                            BeiDou. Signals outside those bands, up to 3 GHz, are cut by about 40 dB or more.
+                        </p>
                         <!-- Figure 13 placeholder: B4327 SAW Filter schematic element. -->
                         <table>
                             <thead>
@@ -1389,17 +1422,17 @@
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td>824–925 MHz</td>
+                                    <td>824-925 MHz</td>
                                     <td>43 dB</td>
                                     <td>Cellular, ELRS 868/915 MHz</td>
                                 </tr>
                                 <tr>
-                                    <td>1710–1910 MHz</td>
-                                    <td>46–48 dB</td>
+                                    <td>1710-1910 MHz</td>
+                                    <td>46-48 dB</td>
                                     <td>Cellular uplink (DCS/PCS)</td>
                                 </tr>
                                 <tr>
-                                    <td>2400–2500 MHz</td>
+                                    <td>2400-2500 MHz</td>
                                     <td>46 dB</td>
                                     <td>ELRS 2.4 GHz, Wi-Fi, Bluetooth</td>
                                 </tr>
@@ -1410,15 +1443,36 @@
                                 </tr>
                             </tbody>
                         </table>
-                        <p>The SAW cannot tolerate DC voltage, so C2 (27 pF) sits between it and the Teseo RF input.</p>
+                        <p>Without the SAW, the Teseo would see everything the LNA amplified, including our own radio
+                            link. The SAW only protects the Teseo, though. The LNA ahead of it still sees these signals
+                            unfiltered (Section 3.5.2). The datasheet only specifies rejection up to 3 GHz, so it gives
+                            no
+                            number for the 5.8 GHz VTX.
+                        </p>
+                        <p><strong>DC Blocking</strong>. The SAW is rated for 0 V DC, and the datasheet requires
+                            blocking capacitors
+                            wherever DC could be present. On the input side, the LNA's output already has a DC block
+                            built in
+                            (Figure 12, BGA725L6 block diagram), so U3 connects straight to U2. On the output side, C2
+                            (27 pF) sits between the SAW and the Teseo's RF input.</p>
 
                         <h4 id="simulated-results">3.5.4 Simulated Results</h4>
-                        <p>The complete RF path, from antenna pad to Teseo RF input pad, was simulated in Keysight ADS
-                            using
-                            real copper geometry, Murata S-parameter models for the 0402 capacitors and inductor,
-                            Infineon's
-                            2.8 V LNA model, and the JLC04161H-7628 substrate
-                            (\(H=0.2104\ \mathrm{mm}\), \(\epsilon_r=4.4\)).</p>
+                        <p>The RF path, from the antenna feed to the Teseo's RF_IN pad, was simulated in Keysight ADS.
+                            The model includes:</p>
+                        <ul>
+                            <li>The antenna feed via through the full 1.6 mm board, and the top layer copper as laid
+                                out:
+                                the tapers off each pad, the traces at their as-built widths, and the gaps under each
+                                part</li>
+                            <li>Murata S-parameter models for C3 and C2 (GRM15, 27 pF) and L2 (LQG15HN, 8.2 nH)</li>
+                            <li>Infineon's S-parameter model for the BGA725L6 at 2.8 V</li>
+                            <li>An estimated bandpass model of the SAW, built from the B4327 datasheet's passband, 1
+                                dB loss and minimum rejection</li>
+                            <li>The JLC0416H-7628 substrate: \(H=0.2104\ \mathrm{mm}\),
+                                \(\epsilon_r=4.4\), \(\tan\delta=0.02\), 1oz copper.</li>
+                        </ul>
+                        <p>Both ports are ideal 50 Ω terminations. Port 1 stands in for the antenna and Port 2 for the
+                            Teseo's RF input.</p>
                         <!-- Figure 14 placeholder: ADS schematic of the RF path. -->
                         <!-- Figure 15 placeholder: ADS simulation setup and substrate definition. -->
                         <!-- Figure 16 placeholder: Simulated S-parameters, 10 MHz to 4 GHz. -->
@@ -1441,18 +1495,18 @@
                                 </tr>
                                 <tr>
                                     <td>Input match (S11)</td>
-                                    <td>−17.4 dB</td>
-                                    <td>Better than −10 dB</td>
+                                    <td>-17.4 dB</td>
+                                    <td>Better than -10 dB</td>
                                 </tr>
                                 <tr>
                                     <td>Output match (S22)</td>
-                                    <td>−20.4 dB</td>
-                                    <td>Better than −10 dB</td>
+                                    <td>-20.4 dB</td>
+                                    <td>Better than -10 dB</td>
                                 </tr>
                                 <tr>
                                     <td>Reverse isolation (S12)</td>
-                                    <td>−38.2 dB</td>
-                                    <td>Better than −30 dB</td>
+                                    <td>-38.2 dB</td>
+                                    <td>Better than -30 dB</td>
                                 </tr>
                                 <tr>
                                     <td>Noise figure</td>
@@ -1461,29 +1515,57 @@
                                 </tr>
                                 <tr>
                                     <td>Stability (Mu1)</td>
-                                    <td>&gt; 1 from 10 MHz–4 GHz</td>
+                                    <td>&gt; 1 from 10 MHz-4 GHz</td>
                                     <td>&gt; 1 everywhere</td>
                                 </tr>
                             </tbody>
                         </table>
-                        <p>A hand sanity check uses 0.2 dB matching loss, the LNA (0.65 dB, 20 dB gain), the SAW (1 dB),
-                            and
-                            an assumed 6 dB noise figure for the Teseo internal front end:</p>
-                        <p class="math-display light-blue">\[
-                            F=1.047+0.169+0.003+0.039=1.258
-                            \quad\Longrightarrow\quad NF\approx 1.0\ \mathrm{dB}.
-                            \]</p>
-                        <p>This agrees with ADS. Without the external LNA, the same chain would be around 7 dB, so the
-                            front
-                            end buys about 6 dB of sensitivity, which is the margin assumed by ST's −163 dBm tracking
-                            figure.</p>
+                        <p>Noise figure. Any loss in front of the LNA adds directly to the noise figure, while the LNA's
+                            20 dB
+                            of gain hides almost everything after it (Section 3.5.2). So the simulated 1.01 dB is
+                            roughly the
+                            LNA's 0.65 dB plus about 0.35 dB lost in the via, traces, C3 and L2. Port 2 is an ideal
+                            load, so the
+                            Teseo's own noise is not included.</p>
+                        <p><strong>Input match</strong>. At 1.575 GHz the board presents about 38 Ω to Port 1, which
+                            gives the -17.3 dB
+                            S11.</p>
+                        <p><strong>Stability</strong>. Mu1 stays above 1 across the whole sweep. It is lowest at the
+                            bottom of the sweep, close
+                            to 1 near 10 MHz, and about 5 in the GNSS band. The sweep stops at 4 GHz, while Infineon
+                            specifies the LNA's stability out to 10 GHz.</p>
+                        <p><strong>Output match</strong>. S22 is set mostly by the SAW, and the estimated SAW model is a
+                            perfect 50 Ω
+                            filter in its passband. The real B4327 is not: its datasheet allows an output VSWR of up to
+                            2.0 in
+                            the GPS band. Treat the simulated S22 as a best case. Section 6 measured -7.9 dB at the UFL.
+                        </p>
+                        <p><strong>Limits of this simulation</strong></p>
+                        <p><strong>Antenna impedance</strong>. Port 1 is a fixed 50 Ω source, which is what Linx designs
+                            the antenna for.
+                            The real antenna is only close to 50 Ω. Even on Linx's 70x70 mm test plane, its VSWR reaches
+                            2.8 at the edges of the GPS band. On this board its impedance also depends on the smaller
+                            ground
+                            plane, the stackup under it, and anything in its near field. L2 was tuned for a 50 Ω source,
+                            so a
+                            different antenna impedance raises the noise figure and changes the gain from what the table
+                            shows. A more realistic simulation would measure the antenna's impedance on the assembled
+                            board with a VNA and use that as Port 1.</p>
+                        <p><strong>SAW model</strong>. The SAW is modeled from its datasheet limits, not from measured
+                            data, because
+                            RF360's S-parameter file for this part wasn't available to us. This mainly affects S22 and
+                            the
+                            out-of-band response. It has little effect on the noise figure, since the SAW comes after
+                            the LNA.</p>
             </section>
 
             <section>
                 <h2 id="layout-overview">4. Layout Overview</h2>
                 <h3 id="board-stackup">4.1 Board Stackup (4-layer)</h3>
-                <p>The board uses the JLC04161H-7628 stackup, with dielectric thicknesses locked in KiCad so the ADS
-                    substrate matches what JLCPCB builds.</p>
+                <p>The board uses JLCPCB's JLC04161H-7628 4-layer stackup at 1.6 mm. The same dielectric
+                    thickness is used in KiCad and in the ADS substrate (Section 3.5.4), so the simulation matches
+                    what JLCPCB builds. For the RF path only the top two layers matter: L1 carries the RF traces,
+                    and L2 is the ground they reference, 0.2104 mm below</p>
                 <table>
                     <thead>
                         <tr>
@@ -1520,7 +1602,8 @@
                     microstrip over the solid ground on L2, which is also how ADS models them.</p>
                 <!-- Figure 21 placeholder: RF route, top view. -->
                 <!-- Figure 22 placeholder: RF route, 3D view. -->
-                <p>Isn't the trace supposed to be 50 Ω? ST recommends 50 Ω RF traces with a width “as close as
+                <p><strong>Isn't the trace supposed to be 50 Ω?</strong> ST recommends 50 Ω RF traces with a width “as
+                    close as
                     possible to components pads size,” to avoid impedance jumps. On this stackup you can't have both.
                     A 50 Ω trace is about 0.38 mm wide, while the 0402 pads are about 0.62 mm. This design follows
                     the pad width instead, so each trace matches the pads it connects to:</p>
@@ -1557,7 +1640,8 @@
                     short barely changes the impedance, so running it at 37 Ω instead of 50 Ω costs very little.
                     The small effect it does have is included in the ADS results (\(S_{11}=-17.3\ \mathrm{dB}\)),
                     since ADS modeled these trace widths and lengths.</p>
-                <p>Ground vias. Two rows of ground vias at about 1.0 mm pitch line the edge of the top-layer ground
+                <p><strong>Ground vias</strong>. Two rows of ground vias at about 1.0 mm pitch line the edge of the
+                    top-layer ground
                     pour around the RF area. They tie the pour to the ground planes below, so the copper around the
                     RF path is solidly grounded, and they help keep noise from the rest of the board out. A common
                     rule of thumb keeps stitching vias no more than \(\lambda/20\) apart, about 5 mm here, so 1.0 mm
@@ -1619,18 +1703,21 @@
                         </tr>
                     </tbody>
                 </table>
-                <p>Why ENIG instead of HASL like the FC? The SAW filter, LNA and magnetometer have their pads
+                <p><strong>Why ENIG instead of HASL like the FC?</strong> The SAW filter, LNA and magnetometer have
+                    their pads
                     underneath the package, with the smallest only 0.7x1.1 mm. HASL leaves small pads that make these
                     parts tilt or bridge. ENIG is perfectly flat, which is worth the small price bump. A stencil is
                     also needed for the same reason, since these parts can't be soldered with an iron.</p>
+                <p><strong>Assembly Notes:</strong></p>
                 <ul>
                     <li>Reflow all top-side parts first. Fit the antenna last by hand because its adhesive pad is not
                         rated for reflow.</li>
                     <li>The SAW filter (MSL 2a), Teseo, and magnetometer (MSL 3) are moisture sensitive; keep them
                         sealed until use.</li>
-                    <li>At first power-up, expect about 45–50 mA from 3.3 V and exactly 2.8 V on the LNA rail.</li>
+                    <li>At first power-up, expect about 45-50 mA from 3.3 V and exactly 2.8 V on the LNA rail.</li>
                 </ul>
-                <p><strong>IMPORTANT NOTE:</strong> If ever submitting a board to JLC utilize their Design for
+                <p><strong class="emphasis">IMPORTANT NOTE:</strong> If ever submitting a board to JLC utilize their
+                    Design for
                     Manufacturing tool (DFM) to validate your board is meeting specifications before purchasing.</p>
             </section>
 
@@ -1652,18 +1739,20 @@
                     not been measured yet.</p>
                 <!-- Figure 24 placeholder: LNA rail (VCC_RF_2V8) measured at 2.7986 V. -->
                 <h3 id="rf-front-end">6.3 RF Front End</h3>
-                <p>Why a near-field test. A real GPS signal arrives around −130 dBm, which is below what a bench
-                    VNA can see. In this setup the LibreVNA's S21 noise floor was about −70 dB with a −30 dBm source,
-                    roughly −100 dBm. So the test uses the VNA's own signal instead of satellite signals. Port 1
+                <p><strong>Why a near-field test</strong>. A real GPS signal arrives around -130 dBm, which is below
+                    what a bench
+                    VNA can see. In this setup the LibreVNA's S21 noise floor was about -70 dB with a -30 dBm source,
+                    roughly -100 dBm. So the test uses the VNA's own signal instead of satellite signals. Port 1
                     drives a U.FL pigtail held by hand over the patch antenna, which acts as a small transmitting
                     probe. Port 2 connects to the U.FL at the Teseo's RF input. Comparing S21 with the LNA off and
                     on shows whether the chain amplifies the GNSS band.</p>
                 <!-- Figure 25 placeholder: LibreVNA with a U.FL pigtail, and the NanoVNA RF demo kit used as calibration standards. -->
                 <!-- Figure 26 placeholder: LibreVNA 2-port SOLT calibration, 1.40 to 1.80 GHz, 501 points. -->
-                <p>Calibration. Both ports were calibrated with a 2-port SOLT calibration from 1.40 to 1.80 GHz at
+                <p><strong>Calibration</strong>. Both ports were calibrated with a 2-port SOLT calibration from 1.40 to
+                    1.80 GHz at
                     501 points. The standards were the short, open, load and thru on a NanoVNA RF demo kit, treated
                     as ideal. That is fine for a pass/fail check but limits the accuracy of the absolute numbers.
-                    Sweeps used a −30 dBm source and a 1 kHz IF bandwidth. The calibration was saved and applied to
+                    Sweeps used a -30 dBm source and a 1 kHz IF bandwidth. The calibration was saved and applied to
                     every measurement below.</p>
                 <!-- Figure 27 placeholder: Near-field setup. -->
                 <table>
@@ -1692,13 +1781,15 @@
                     the SAW's passband. That confirms the antenna, LNA, SAW and every part between them are connected
                     and amplifying the right band. The markers show a 28 dB rise at 1.575 GHz. Since the LNA off
                     reading is the noise floor, the real difference is at least that.</p>
-                <p>What this test does not show. It does not measure gain or noise figure. The coupling between the
+                <p><strong>What this test does not show</strong>. It does not measure gain or noise figure. The coupling
+                    between the
                     probe and the antenna is unknown and changes with how the pigtail is held. Measuring gain would
                     need a U.FL at the antenna feed so the VNA can drive the LNA input directly. Noise figure would
                     need a noise source or a noise figure analyzer.</p>
-                <p>Output match. With the LNA on, S22 at the U.FL was −7.9 dB, worse than the simulated −20.4 dB
-                    and the −10 dB target. Part of that gap comes from the simulation. ADS used an ideal SAW model
-                    (Section 3.5.4), while the real SAW's datasheet allows a VSWR up to 2.0, about −9.5 dB, before
+                <p><strong>Output match</strong>. With the LNA on, S22 at the U.FL was -7.9 dB, worse than the simulated
+                    -20.4 dB
+                    and the -10 dB target. Part of that gap comes from the simulation. ADS used an ideal SAW model
+                    (Section 3.5.4), while the real SAW's datasheet allows a VSWR up to 2.0, about -9.5 dB, before
                     the LNA's own output mismatch is added. The U.FL may also contribute, since it is soldered onto
                     the Teseo's pads rather than a footprint made for it, and so may the demo kit calibration. The
                     cause has not been isolated, so it stays open in Table 1.</p>
