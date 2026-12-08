@@ -397,6 +397,7 @@
                 <p>Table 1 compares RevB against its design targets. Simulated values come from the Keysight ADS
                     model in Section 3.5.4. Measured values come from bench testing in Section 6. Datasheet values
                     are noted where a parameter was not tested directly.</p>
+                <p style="text-align: center">Table 1: Summary of RevB results vs design targets</p>
                 <table>
                     <thead>
                         <tr>
@@ -511,6 +512,7 @@
                     so the 18mm patch was the best fit for the space.</p>
 
                 <h3 id="electrical-limits">2.2 Electrical Limits</h3>
+                <p style="text-align: center">Table 2: Electrical Limits</p>
                 <table>
                     <thead>
                         <tr>
@@ -578,6 +580,7 @@
                 <p>Everything is supplied from +3.3 V. The table lists datasheet values at the conditions each
                     datasheet gives them. Where a datasheet doesn't publish a value, the table says so instead of
                     estimating one. The board total comes from the bench measurement in Section 6.2.</p>
+                <p style="text-align: center">Table 3: Power Dissipation</p>
                 <table>
                     <thead>
                         <tr>
@@ -650,6 +653,7 @@
                     stay seated under vibration. Every connector carries its own +3.3 V and GND, so the board powers
                     up from whichever cable is plugged in. The silkscreen labels them GNSS UART, MAG I2C, and MAG SPI.
                 </p>
+                <p style="text-align: center">Table 4: JST-SH Connector Ratings</p>
                 <table>
                     <thead>
                         <tr>
@@ -685,6 +689,7 @@
                     each connector are GND mounting slots.
                 </p>
                 <h4 id="j1-uart">J1: GNSS UART (mates with FC J6)</h4>
+                <p style="text-align: center">Table 5: J1 GNSS UART (mates with FC J6)</p>
                 <table>
                     <thead>
                         <tr>
@@ -722,6 +727,7 @@
                     </tbody>
                 </table>
                 <h4 id="j2-i2c">J2: Magnetometer I2C (mates with FC J9)</h4>
+                <p style="text-align: center">Table 6: J2 Magnetometer I2C (mates with FC J9)</p>
                 <table>
                     <thead>
                         <tr>
@@ -759,6 +765,7 @@
                     </tbody>
                 </table>
                 <h4 id="j3-spi">J3: Magnetometer SPI (mates with FC J8)</h4>
+                <p style="text-align: center">Table 7: J3 Magnetometer SPI (mates with FC J8)</p>
                 <table>
                     <thead>
                         <tr>
@@ -815,6 +822,7 @@
                     type: once triggered, it drops to a lower holding voltage, then turns off when the strike is over.
                 </p>
                 <!-- Figure 2 placeholder: Typical TVS diode application. -->
+                <p style="text-align: center">Table 8: ESD351 TVS Diode Parameters</p>
                 <table>
                     <thead>
                         <tr>
@@ -860,6 +868,7 @@
                     away from high current switching reduces this concern due to the inverse square law.</p>
                 <!-- Figure 3 placeholder: Magnetometer physical package. -->
                 <!-- Figure 4 placeholder: Magnetometer schematic. -->
+                <p style="text-align: center">Table 9: MMC5983MA Magnetometer Specifications</p>
                 <table>
                     <thead>
                         <tr>
@@ -944,6 +953,7 @@
                             Configuration changes such as baud rate are only kept while VBAT is powered. The default
                             configuration tracks GPS (US) and GLONASS (Russia) together.</p>
                         <!-- Figure 5 placeholder: GNSS receiver schematic. -->
+                        <p style="text-align: center">Table 10: Teseo-LIV3R GNSS Receiver Specifications</p>
                         <table>
                             <thead>
                                 <tr>
@@ -1091,6 +1101,7 @@
                             = \frac{\mathrm{Characters\ per\ second}}
                             {\mathrm{Sentences\ per\ fix}\cdot 82}
                             \]</p>
+                        <p style="text-align: center">Table 11: UART Baud Rate vs NMEA Sentence Throughput</p>
                         <table>
                             <thead>
                                 <tr>
@@ -1121,6 +1132,7 @@
                             list) cannot sustain a 1 Hz fix in the worst case, so the FC firmware has to reconfigure
                             the Teseo at startup. At 115200 baud the link carries the full default message list at the
                             Teseo's 10Hz maximum.</p>
+                        <p style="text-align: center">Table 12: Recommended Teseo-LIV3R CDB Configuration Settings</p>
                         <table>
                             <thead>
                                 <tr>
@@ -1210,6 +1222,7 @@
                             the supply lands on the signal before any filtering. The TLV755P adds 46dB of PSRR at
                             100kHz on top of the filtering ST puts on VCC_RF.</p>
                         <!-- Figure 9 placeholder: TLV75528 LDO (U5). -->
+                        <p style="text-align: center">Table 13: TLV75528 LDO Specifications</p>
                         <table>
                             <thead>
                                 <tr>
@@ -1270,6 +1283,8 @@
                             part
                             (Section 5).</p>
                         <!-- Figure 11 placeholder: Linx RHCP Antenna. -->
+                        <p style="text-align: center">Table 14: ANT-GNSSCP-TH18L1 specifications, measured by Linx on a
+                            70x70 mm ground plane</p>
                         <table>
                             <thead>
                                 <tr>
@@ -1337,6 +1352,7 @@
                             PON is tied to VCC, so the LNA turns on whenever U5 does (Section 3.4.3).
                         </p>
                         <!-- Figure 12 placeholder: BGA725L6 block diagram, from the Infineon datasheet. -->
+                        <p style="text-align: center">Table 15: Infineon BGA725L6 specifications (typical, at 2.8 V)</p>
                         <table>
                             <thead>
                                 <tr>
@@ -1412,6 +1428,7 @@
                             BeiDou. Signals outside those bands, up to 3 GHz, are cut by about 40 dB or more.
                         </p>
                         <!-- Figure 13 placeholder: B4327 SAW Filter schematic element. -->
+                        <p style="text-align: center">Table 16: B4327 typical out-of-band rejection</p>
                         <table>
                             <thead>
                                 <tr>
@@ -1479,6 +1496,7 @@
                         <!-- Figure 17 placeholder: Simulated noise figure seen at port 2. -->
                         <!-- Figure 18 placeholder: Simulated input impedance (S11) seen from the antenna feed. -->
                         <!-- Figure 19 placeholder: Simulated stability (Mu1). -->
+                        <p style="text-align: center">Table 17: Simulated results at 1.575 GHz</p>
                         <table>
                             <thead>
                                 <tr>
@@ -1566,6 +1584,7 @@
                     thickness is used in KiCad and in the ADS substrate (Section 3.5.4), so the simulation matches
                     what JLCPCB builds. For the RF path only the top two layers matter: L1 carries the RF traces,
                     and L2 is the ground they reference, 0.2104 mm below</p>
+                <p style="text-align: center">Table 18: Layer use</p>
                 <table>
                     <thead>
                         <tr>
@@ -1607,6 +1626,7 @@
                     possible to components pads size,” to avoid impedance jumps. On this stackup you can't have both.
                     A 50 Ω trace is about 0.38 mm wide, while the 0402 pads are about 0.62 mm. This design follows
                     the pad width instead, so each trace matches the pads it connects to:</p>
+                <p style="text-align: center">Table 19: RF trace widths</p>
                 <table>
                     <thead>
                         <tr>
@@ -1653,6 +1673,7 @@
                 <h2 id="ordering-for-jlcpcb">5. Ordering for JLCPCB</h2>
                 <p>The board is ordered from JLCPCB and assembled by hand. Parts come from DigiKey, except the
                     Teseo-LIV3R, which comes from LCSC.</p>
+                <p style="text-align: center">Table 20: JLCPCB PCB Order Options</p>
                 <table>
                     <thead>
                         <tr>
@@ -1755,6 +1776,7 @@
                     Sweeps used a -30 dBm source and a 1 kHz IF bandwidth. The calibration was saved and applied to
                     every measurement below.</p>
                 <!-- Figure 27 placeholder: Near-field setup. -->
+                <p style="text-align: center">Table 21: Near-field results</p>
                 <table>
                     <thead>
                         <tr>
@@ -1797,6 +1819,7 @@
                 <h3 id="remaining-tests">6.4 Remaining Tests</h3>
                 <p>The tests below need the Teseo fitted and were not done for this revision. Each one is listed with
                     its method and pass criteria so it can be run and recorded the same way later.</p>
+                <p style="text-align: center">Table 22: Remaining tests</p>
                 <table>
                     <thead>
                         <tr>
