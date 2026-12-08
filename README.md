@@ -69,6 +69,9 @@ design course.
 
 ---
 
+### Licensing:
+This website and the documentation it provides is released under the [CC-BY-4.0](./LICENSE.md) license. 
+
 ### Responsible Use Statement:
 
 See [DISCLAIMER.md](./DISCLAIMER.md) for our detailed disclaimer statement. By using this open-source platform, you assume agreement to the disclaimer!

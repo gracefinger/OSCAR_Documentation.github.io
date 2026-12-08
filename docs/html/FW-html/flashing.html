@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="../../components/disclaimer.js" defer></script>
+    <title>OSCAR Flashing and Debugging</title>
+    <link rel="stylesheet" href="../../styles/main.css">
+    <link rel="stylesheet" href="../../styles/tableOfContents.css">
+</head>
+
+<body>
+    <nav>
+        <ul class="nav-links">
+            <li><a href="../../index.html"><span class="nav-dot"></span>Home</a></li>
+            <li><a href="../hardware.html"><span class="nav-dot"></span>Hardware</a></li>
+            <li><a href="../firmware.html" class="active"><span class="nav-dot"></span>Firmware</a></li>
+            <li><a href="../software.html"><span class="nav-dot"></span>Software</a></li>
+            <li><a href="../disclaimer.html"><span class="nav-dot"></span>Disclaimer</a></li>
+        </ul>
+    </nav>
+
+    <div class="page-layout">
+
+        <!-- ── Sidebar ── -->
+        <aside id="doc-sidebar">
+            <div class="sidebar-title">On this page</div>
+            <ul id="sidebar-nav"></ul>
+        </aside>
+
+        <!-- ── Main content ── -->
+        <main class="doc-content">
+
+            <h1>OSCAR Flashing and Debugging</h1>
+
+            <section>
+
+                <h2 id="overview">Overview</h2>
+                <p>
+                    Flashing means loading the program you wrote and compiled in <strong
+                        class="emphasis">STM32CubeIDE</strong> onto the flight controller's chip, so the board runs
+                    your code. This guide covers three ways to do it. Pick one using the table below, then go to that
+                    section.
+                </p>
+
+                <h3 id="quick-terms">Quick Terms</h3>
+                <ul>
+                    <li><strong>SWD (Serial Wire Debug):</strong> the 2-wire connection used to flash and debug the
+                        chip.</li>
+                    <li><strong>SWDIO:</strong> the SWD data wire.</li>
+                    <li><strong>SWCLK:</strong> the SWD clock wire.</li>
+                    <li><strong>Power-cycle:</strong> unplug the board's power, wait a second, then plug it back in.
+                    </li>
+                    <li><strong>.elf file:</strong> the compiled program that CubeIDE makes when you click the hammer
+                        (Build).</li>
+                </ul>
+
+                <h3 id="choosing-a-method">Choosing a Method</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Method</th>
+                            <th>When to Use It</th>
+                            <th>Can You Debug?</th>
+                            <th>What You Need</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>ST-Link</td>
+                            <td>Default choice</td>
+                            <td>Yes</td>
+                            <td>ST-Link, 4 jumper wires, STM32CubeIDE</td>
+                        </tr>
+                        <tr>
+                            <td>USB-C Bootloader</td>
+                            <td>No debugger available</td>
+                            <td>No</td>
+                            <td>USB-C cable, STM32CubeIDE, STM32CubeProgrammer</td>
+                        </tr>
+                        <tr>
+                            <td>Nucleo G071RB</td>
+                            <td>No ST-Link, but you have the Nucleo</td>
+                            <td>Yes</td>
+                            <td>Nucleo board, micro-USB cable, USB-C cable, 4 jumper wires, tweezers, STM32CubeIDE
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h2 id="stlink">Using the ST-Link Debugger</h2>
+                <p><strong>Board:</strong> OSCAR FC Rev1.0</p>
+                <p>
+                    This is the ST-Link debugger. Note where the ports are in relation to the cord colors.
+                </p>
+                <img src="../../FirmwareImages/rev1step2.png" alt="ST-Link pinout with cord colors" style="display: block; margin: 0 auto; max-width: 100%;">
+                <p>
+                    Here, the <code class="amber">SWCLK</code> is purple, the <code class="amber">SWDIO</code> is
+                    blue, the <code class="amber">3.3V</code> is green, and the <code class="amber">GND</code> is
+                    gray/white. Note where the SWDIO and SWCLK pinouts are on the flight controller.
+                </p>
+                <img src="../../FirmwareImages/rev1step3.png" alt="Flight controller SWD pinout" style="display: block; margin: 0 auto; max-width: 100%;">
+                <p>
+                    A red light next to the USB port should always be lit. It means the ST-Link has power.
+                </p>
+                <ol class="numbered-list">
+                    <li>Open STM32CubeIDE.</li>
+                    <li>Click the hammer (Build). You should see <code class="light-blue">Build finished</code> in the
+                        console.</li>
+                    <li>Click the green play button. It will say <code class="light-blue">Shutting down… Exit</code>
+                        when the flash is complete.</li>
+                </ol>
+
+                <h2 id="usbc">USB-C Bootloader</h2>
+                <p>
+                    <strong>Board:</strong> OSCAR FC Rev1.0<br>
+                    <span class="light-red">This method flashes only. You cannot use the debugger.</span>
+                </p>
+                <ol class="numbered-list">
+                    <li><strong>Build:</strong> Compile your code by clicking the hammer in STM32CubeIDE.
+                        <br><img src="../../FirmwareImages/rev1USBcstep1.png" alt="STM32CubeIDE build (hammer) button" style="display: block; margin: 0 auto; max-width: 100%;"><br></li>
+                    <li><strong>Enter bootloader mode:</strong> Check that the board is in bootloader mode. The BT
+                        switch should be at the top. If you have to flip the switch, you also need to power-cycle the
+                        board.
+                        <br><img src="../../FirmwareImages/rev1USBcstep2.png" alt="BT switch in bootloader position" style="display: block; margin: 0 auto; max-width: 100%;"><br></li>
+                    <li><strong>Connect:</strong> Open STM32CubeProgrammer and connect via USB. You may have to click
+                        the dropdown and select USB. If the device doesn't appear, try clicking the refresh button next
+                        to the port label. Once the device appears, click the green Connect button.
+                        <br><img src="../../FirmwareImages/rev1USBcstep3.png" alt="STM32CubeProgrammer USB dropdown and refresh button" style="display: block; margin: 0 auto; max-width: 100%;"><br></li>
+                    <li><strong>Confirm the connection:</strong> After you click Connect, the screen will look like the
+                        image below if the connection is successful.
+                        <br><img src="../../FirmwareImages/rev1USBcstep4.png" alt="STM32CubeProgrammer connected screen" style="display: block; margin: 0 auto; max-width: 100%;"><br>
+                    </li>
+                    <li><strong>Add the .elf file:</strong> Click the <code class="amber">+</code> button by the device
+                        memory and add your .elf file. It is called <code
+                            class="light-blue">EE3330_Flight_Controller.elf</code> and is located in the
+                        <code class="light-blue">Debug</code> folder of the workspace. Once it loads, it should look
+                        like the image below.
+                        <br><img src="../../FirmwareImages/rev1USBcstep5.png" alt=".elf file loaded in STM32CubeProgrammer with Download button" style="display: block; margin: 0 auto; max-width: 100%;"><br>
+                    </li>
+                    <li><strong>Download:</strong> Click the Download button.</li>
+                    <li><strong>Leave bootloader mode:</strong> Once the download is finished, switch the BT switch
+                        back down so the board is not in bootloader mode. Power-cycle again. Your board should now be
+                        flashed.
+                        <br><img src="../../FirmwareImages/rev1USBcstep6.png" alt="BT switch back in normal position" style="display: block; margin: 0 auto; max-width: 100%;"><br></li>
+                </ol>
+
+                <h2 id="nucleo">Using the G071RB Nucleo Board</h2>
+                <p>
+                    The Nucleo acts as the ST-Link, so you can flash and debug without a standalone debugger. You will
+                    need <strong class="emphasis">tweezers</strong> and a <strong class="emphasis">micro-USB
+                        cable</strong> to power the board.
+                </p>
+                <ol class="numbered-list">
+                    <li><strong>Remove the CN4 jumpers:</strong> Unplug the jumpers on CN4. <span
+                            class="light-red">Put them in a safe place.</span>
+                        <br><img src="../../FirmwareImages/nucelostep1.png" alt="CN4 jumpers on the Nucleo board" style="display: block; margin: 0 auto; max-width: 100%;"><br></li>
+                    <li><strong>Wire up CN1:</strong> Plug 3 cables into pins 2, 3, and 4 of CN1, which are SWCLK, GND,
+                        and SWDIO. The colors here are green, yellow, and orange. The blue wire remains unconnected.
+                        <br><img src="../../FirmwareImages/nucelostep2.png" alt="Nucleo SWD wiring" style="display: block; margin: 0 auto; max-width: 100%;"><br>
+                        <p><strong>Table 6. CN3 SWD debug connector</strong></p>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Pin Number</th>
+                                    <th>Signal Name</th>
+                                    <th>Designation</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>1</td><td>VDD_TARGET</td><td>VDD from the application</td></tr>
+                                <tr><td>2</td><td>SWCLK</td><td>SWD clock</td></tr>
+                                <tr><td>3</td><td>GND</td><td>Ground</td></tr>
+                                <tr><td>4</td><td>SWDIO</td><td>SWD data I/O</td></tr>
+                                <tr><td>5</td><td>NRST</td><td>Target MCU reset</td></tr>
+                                <tr><td>6</td><td>SWO</td><td>Reserved</td></tr>
+                            </tbody>
+                        </table>
+                    
+                    </li>
+                    <li><strong>Connect to the flight controller:</strong> Connect these wires to the corresponding
+                        pins on the flight controller.
+                        <br><img src="../../FirmwareImages/nucelostep3.png" alt="Flight controller SWD connections" style="display: block; margin: 0 auto; max-width: 100%;"><br>
+                    </li>
+                    <li><strong>Connect power:</strong> Connect the 3V3 wire on the FC connector to the 3V3 power pin
+                        on the Nucleo board in the CN6 connector.
+                        <br><img src="../../FirmwareImages/nucelostep4.png" alt="3V3 connection at CN6" style="display: block; margin: 0 auto; max-width: 100%;"><br>
+                    </li>
+                    <li><strong>Plug in both boards:</strong> Plug <strong>both</strong> boards into your computer:
+                        the flight controller via USB-C and the Nucleo via micro-USB. You can now flash to the board.
+                    </li>
+                    <li><strong>Restore the jumpers:</strong> When you are finished flashing, put the CN4 jumpers back
+                        on so you do not lose them.</li>
+                </ol>
+
+                <h2 id="troubleshooting">Troubleshooting</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Problem</th>
+                            <th>What to Check</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>"No target found" / "Target not connected"</td>
+                            <td>Check the wiring. SWDIO and SWCLK could be swapped. Make sure GND is connected and the
+                                board has power.</td>
+                        </tr>
+                        <tr>
+                            <td>No red light on the ST-Link</td>
+                            <td>Try a different USB cable or USB port.</td>
+                        </tr>
+                        <tr>
+                            <td>Board doesn't show up in STM32CubeProgrammer</td>
+                            <td>The board isn't in bootloader mode. Flip the BT switch, power-cycle, and refresh. Also
+                                check that your cable carries data, not just power.</td>
+                        </tr>
+                        <tr>
+                            <td>Flash succeeded but the board doesn't run the new code</td>
+                            <td>The BT switch was left up, or the board wasn't power-cycled after switching the BT
+                                switch down.</td>
+                        </tr>
+                        <tr>
+                            <td>"Build Failed" in the console</td>
+                            <td>Open the Problems tab in CubeIDE and fix the errors before flashing.</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            </section>
+
+            <section>
+                <h2>Back to Firmware</h2>
+                <a href="../firmware.html" class="back-link">← Return to Firmware Overview</a>
+            </section>
+
+        </main>
+    </div>
+
+    <footer>
+        <div class="footer-brand">OSCAR <span>Docs</span></div>
+        <ul class="footer-links">
+            <li><a href="../contact.html">Contact Us</a></li>
+            <li><a href="https://sddec26-05.sd.ece.iastate.edu/">Senior Design Website</a></li>
+            <li><a href="https://github.com/gracefinger/OSCAR_Documentation.github.io">GitHub</a></li>
+        </ul>
+    </footer>
+
+    <script src="../../components/main.js"></script>
+
+</body>
+
+</html>
