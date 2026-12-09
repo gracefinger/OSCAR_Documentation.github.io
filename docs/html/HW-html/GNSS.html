@@ -368,7 +368,12 @@
                     antenna on top of the drone while all of the active circuitry sits underneath.</p>
 
                 <h3 id="block-diagram">1.2 Block Diagram</h3>
-                <!-- Figure 1 placeholder: GNSS Receiver block diagram. -->
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig1.png" alt="GNSS Receiver"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 1: GNSS Receiver block diagram, Solid lines are signal and dashed lines are power
+                    </figcaption>
+                </figure>
                 <p>The board breaks down into three paths: power, the GNSS signal chain, and the magnetometer.</p>
                 <p><strong>Power</strong>. The board runs entirely off the FC's 3.3 V rail. All three JST-SH connectors
                     carry it, so
@@ -821,7 +826,12 @@
                     its breakdown voltage, it turns on and shunts the current to ground. The ESD351 is a snapback
                     type: once triggered, it drops to a lower holding voltage, then turns off when the strike is over.
                 </p>
-                <!-- Figure 2 placeholder: Typical TVS diode application. -->
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig2.png" alt="Typical TVS diode application"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 2: Typical TVS Diode Application
+                    </figcaption>
+                </figure>
                 <p style="text-align: center">Table 8: ESD351 TVS Diode Parameters</p>
                 <table>
                     <thead>
@@ -866,8 +876,18 @@
                     having the magnetometer sit up there could distort the earth field and messing up its heading.
                     Thus with an additional board being made for the GNSS receiver, placing the magnetometer farther
                     away from high current switching reduces this concern due to the inverse square law.</p>
-                <!-- Figure 3 placeholder: Magnetometer physical package. -->
-                <!-- Figure 4 placeholder: Magnetometer schematic. -->
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig3.png" alt="Magnetometer physical package"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 3: Magnetometer physical package
+                    </figcaption>
+                </figure>
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig4.png" alt="Magnetometer schematic"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 4: Magnetometer schematic
+                    </figcaption>
+                </figure>
                 <p style="text-align: center">Table 9: MMC5983MA Magnetometer Specifications</p>
                 <table>
                     <thead>
@@ -952,7 +972,12 @@
                             be updated. The module powers up and starts sending NMEA sentences over UART.
                             Configuration changes such as baud rate are only kept while VBAT is powered. The default
                             configuration tracks GPS (US) and GLONASS (Russia) together.</p>
-                        <!-- Figure 5 placeholder: GNSS receiver schematic. -->
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig5.png" alt="GNSS receiver schematic"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 5: GNSS receiver schematic
+                            </figcaption>
+                        </figure>
                         <p style="text-align: center">Table 10: Teseo-LIV3R GNSS Receiver Specifications</p>
                         <table>
                             <thead>
@@ -1016,7 +1041,12 @@
                             take what UM2229 information above all else. For a NMEA 0183 a full sentence is at most 82
                             characters. The figure below decodes a general
                             NMEA message.</p>
-                        <!-- Figure 6 placeholder: NMEA 0183 decoded message. -->
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig6.png" alt="NMEA 0183 decoded message"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 6: NMEA 0183 decoded message
+                            </figcaption>
+                        </figure>
                         <p><strong>Start Character</strong>. Every NMEA sentence begins with a “$”. It tells the
                             receiving device that a new
                             sentence is starting. ST's proprietary configuration messages also start this way, followed
@@ -1171,7 +1201,12 @@
                             LQG15HN27N with a 27nH inductance, 670mΩ of series resistance, and 300mA limited) between
                             +3.3 V and GNSS_VCC with C4 and C5 (10nF) on either side. GNSS_VCC feeds both VCC and
                             VCC_IO, which UM2231 allows with a single inductor and capacitor.</p>
-                        <!-- Figure 7 placeholder: Pi filter on GNSS VCC input. -->
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig7.png" alt="Pi filter on GNSS VCC input"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 7: Pi filter on GNSS VCC input
+                            </figcaption>
+                        </figure>
                         <p>The filter's corner frequency is:</p>
                         <p class="math-display light-blue">\[
                             f_c=\frac{1}{2\pi\sqrt{L\cdot C}}
@@ -1196,7 +1231,12 @@
                             the 115200 baud rate from Section 3.4.1 survive a power cycle because of BT1. If the cell is
                             dead or removed, the module boots with its defaults (9600 baud), so the FC firmware should
                             be able to reconfigure it.</p>
-                        <!-- Figure 8 placeholder: Backup battery (BT1) and decoupling (C6) on VBAT. -->
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig8.png" alt="Backup battery and decoupling on VBAT"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 8: Backup battery (BT1) and decoupling (C6) on VBAT
+                            </figcaption>
+                        </figure>
                         <p>With VCC and VCC_IO off, ST gives a typical backup draw of 19.8uW with VBAT = 3.3V, or 6 μA
                             at idle. A 225mAh cell covers that for:</p>
                         <p class="math-display light-blue">\[
@@ -1221,7 +1261,12 @@
                         <p>The LDO was chosen also due to supply noise. The LNA is the first gain stage, so noise on
                             the supply lands on the signal before any filtering. The TLV755P adds 46dB of PSRR at
                             100kHz on top of the filtering ST puts on VCC_RF.</p>
-                        <!-- Figure 9 placeholder: TLV75528 LDO (U5). -->
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig9.png" alt="TLV75528 LDO"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 9: TLV75528 LDO (U5)
+                            </figcaption>
+                        </figure>
                         <p style="text-align: center">Table 13: TLV75528 LDO Specifications</p>
                         <table>
                             <thead>
@@ -1269,7 +1314,12 @@
                         <p>The antenna is passive, so the board has to provide its own amplification and filtering.
                             This front end is not original to this board. It follows ST's Teseo-LIV3 hardware manual
                             (UM2231), whose reference design uses the same BGA725L6 LNA and the B4327 SAW filter.</p>
-                        <!-- Figure 10 placeholder: RF path schematic. -->
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig10.png" alt="RF path schematic"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 10: RF path schematic. Signal flows right to left, from the antenna (E1) to the Teseo RF_IN (U1, pin 11).
+                            </figcaption>
+                        </figure>
                         <p>Note for anyone reusing this design: the match depends on the layout. ADS simulated the real
                             copper on the JLC04161H-7628 stackup, so changing the stackup, trace widths or part spacing
                             will change the results in Section 3.5.4. Copy the RF layout from Section 4.2 along with the
@@ -1282,7 +1332,12 @@
                             The adhesive is not rated for reflow, so the antenna is fitted by hand after every other
                             part
                             (Section 5).</p>
-                        <!-- Figure 11 placeholder: Linx RHCP Antenna. -->
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig11.png" alt="Linx RHCP Antenna"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 11: Linx RHCP Antenna
+                            </figcaption>
+                        </figure>
                         <p style="text-align: center">Table 14: ANT-GNSSCP-TH18L1 specifications, measured by Linx on a
                             70x70 mm ground plane</p>
                         <table>
@@ -1351,7 +1406,12 @@
                             input.
                             PON is tied to VCC, so the LNA turns on whenever U5 does (Section 3.4.3).
                         </p>
-                        <!-- Figure 12 placeholder: BGA725L6 block diagram, from the Infineon datasheet. -->
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig12.png" alt="BGA725L6 block diagram"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 12: BGA725L6 block diagram, from the Infineon datasheet
+                            </figcaption>
+                        </figure>
                         <p style="text-align: center">Table 15: Infineon BGA725L6 specifications (typical, at 2.8 V)</p>
                         <table>
                             <thead>
@@ -1427,7 +1487,12 @@
                             the Teseo can track, with a typical loss of 1.0 dB at GPS L1 and 1.4 dB at GLONASS and
                             BeiDou. Signals outside those bands, up to 3 GHz, are cut by about 40 dB or more.
                         </p>
-                        <!-- Figure 13 placeholder: B4327 SAW Filter schematic element. -->
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig13.png" alt="B4327 SAW Filter schematic element"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 13: B4327 SAW Filter schematic element
+                            </figcaption>
+                        </figure>
                         <p style="text-align: center">Table 16: B4327 typical out-of-band rejection</p>
                         <table>
                             <thead>
@@ -1490,12 +1555,42 @@
                         </ul>
                         <p>Both ports are ideal 50 Ω terminations. Port 1 stands in for the antenna and Port 2 for the
                             Teseo's RF input.</p>
-                        <!-- Figure 14 placeholder: ADS schematic of the RF path. -->
-                        <!-- Figure 15 placeholder: ADS simulation setup and substrate definition. -->
-                        <!-- Figure 16 placeholder: Simulated S-parameters, 10 MHz to 4 GHz. -->
-                        <!-- Figure 17 placeholder: Simulated noise figure seen at port 2. -->
-                        <!-- Figure 18 placeholder: Simulated input impedance (S11) seen from the antenna feed. -->
-                        <!-- Figure 19 placeholder: Simulated stability (Mu1). -->
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig14.png" alt="ADS schematic of the RF path"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 14: ADS schematic of the RF path. Signal flows left to right, from the antenna feed (Port 1) to the Teseo RF_IN pad (Port 2).
+                            </figcaption>
+                        </figure>
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig15.png" alt="ADS simulation setup and substrate definition"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 15: ADS simulation setup and substrate definition
+                            </figcaption>
+                        </figure>
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig16.png" alt="Simulated S-parameters"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 16: Simulated S-parameters, 10 MHz to 4 GHz
+                            </figcaption>
+                        </figure>
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig17.png" alt="Simulated noise figure seen at port 2"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 17: Simulated noise figure seen at port 2
+                            </figcaption>
+                        </figure>
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig18.png" alt="Simulated input impedance seen from the antenna feed"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 18: Simulated input impedance (S11) seen from the antenna feed
+                            </figcaption>
+                        </figure>
+                        <figure>
+                            <img src="../../HardwareImages/GNSS/fig19.png" alt="Simulated stability"
+                                style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                            <figcaption>Figure 19: Simulated Stability (Mu1)
+                            </figcaption>
+                        </figure>
                         <p style="text-align: center">Table 17: Simulated results at 1.575 GHz</p>
                         <table>
                             <thead>
@@ -1611,7 +1706,12 @@
                         </tr>
                     </tbody>
                 </table>
-                <!-- Figure 20 placeholder: GNSS board layers, drawn at the same scale and viewed from the top side. -->
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig20.png" alt="GNSS board layers"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 20: GNSS board layers, drawn at the same scale and all viewed from the top side
+                    </figcaption>
+                </figure>
 
                 <h3 id="rf-layout">4.2 RF Layout</h3>
                 <p>The RF parts sit in a nearly straight line in signal order, with as little copper between them as
@@ -1619,8 +1719,18 @@
                     pour is cleared back about 2 mm from the RF traces. That gives about 5 times greater than the
                     dielectric height, which keeps the waveguide as a microstrip and not a coplanar, with the
                     microstrip over the solid ground on L2, which is also how ADS models them.</p>
-                <!-- Figure 21 placeholder: RF route, top view. -->
-                <!-- Figure 22 placeholder: RF route, 3D view. -->
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig21.png" alt="RF route, top view"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 21: RF route, top view
+                    </figcaption>
+                </figure>
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig22.png" alt="RF route, 3D view"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 22: RF route, 3D view
+                    </figcaption>
+                </figure>
                 <p><strong>Isn't the trace supposed to be 50 Ω?</strong> ST recommends 50 Ω RF traces with a width “as
                     close as
                     possible to components pads size,” to avoid impedance jumps. On this stackup you can't have both.
@@ -1748,7 +1858,12 @@
                     on a VNA. The Teseo-LIV3R was not fitted yet. In its place, a U.FL connector was soldered at the
                     Teseo's RF input so the VNA could connect to the end of the RF path. The GNSS fix and magnetometer
                     tests are still open (Section 6.4).</p>
-                <!-- Figure 23 placeholder: Assembled RevB board, top side. -->
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig23.png" alt="Assembled RevB board, top side"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 23: Assembled RevB board, top side. The Teseo is not fitted yet, and a U.FL connector sits at its RF input for testing.
+                    </figcaption>
+                </figure>
 
                 <h3 id="assembly-and-continuity">6.1 Assembly and Continuity</h3>
                 <p>After reflow and some minor rework, continuity checks found no shorts.</p>
@@ -1758,7 +1873,12 @@
                     separate 3.3 V regulator instead. The LNA rail measured 2.7986 V on a Keysight 34410A. That is
                     inside the TLV75528's ±1% window of 2.77 to 2.83 V (Section 3.4.3). Board current from +3V3 has
                     not been measured yet.</p>
-                <!-- Figure 24 placeholder: LNA rail (VCC_RF_2V8) measured at 2.7986 V. -->
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig24.png" alt="LNA rail measured at 2.7986 V"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 24: LNA rail (VCC_RF_2V8) measured at 2.7986 V
+                    </figcaption>
+                </figure>
                 <h3 id="rf-front-end">6.3 RF Front End</h3>
                 <p><strong>Why a near-field test</strong>. A real GPS signal arrives around -130 dBm, which is below
                     what a bench
@@ -1767,15 +1887,30 @@
                     drives a U.FL pigtail held by hand over the patch antenna, which acts as a small transmitting
                     probe. Port 2 connects to the U.FL at the Teseo's RF input. Comparing S21 with the LNA off and
                     on shows whether the chain amplifies the GNSS band.</p>
-                <!-- Figure 25 placeholder: LibreVNA with a U.FL pigtail, and the NanoVNA RF demo kit used as calibration standards. -->
-                <!-- Figure 26 placeholder: LibreVNA 2-port SOLT calibration, 1.40 to 1.80 GHz, 501 points. -->
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig25.png" alt="LibreVNA and NanoVNA calibration kit"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 25: LibreVNA with a U.FL pigtail, and the NanoVNA RF demo kit used as calibration standards
+                    </figcaption>
+                </figure>
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig26.png" alt="LibreVNA 2-port SOLT calibration"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 26: LibreVNA 2-port SOLT calibration, 1.40 to 1.80 GHz, 501 points
+                    </figcaption>
+                </figure>
                 <p><strong>Calibration</strong>. Both ports were calibrated with a 2-port SOLT calibration from 1.40 to
                     1.80 GHz at
                     501 points. The standards were the short, open, load and thru on a NanoVNA RF demo kit, treated
                     as ideal. That is fine for a pass/fail check but limits the accuracy of the absolute numbers.
                     Sweeps used a -30 dBm source and a 1 kHz IF bandwidth. The calibration was saved and applied to
                     every measurement below.</p>
-                <!-- Figure 27 placeholder: Near-field setup. -->
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig27.png" alt="Near-field setup"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 27: Near-field setup. The Port 1 pigtail is held over the patch antenna, and Port 2 is on the U.FL at the Teseo’s RF input
+                    </figcaption>
+                </figure>
                 <p style="text-align: center">Table 21: Near-field results</p>
                 <table>
                     <thead>
@@ -1795,9 +1930,24 @@
                         </tr>
                     </tbody>
                 </table>
-                <!-- Figure 28 placeholder: Background with both ports open. -->
-                <!-- Figure 29 placeholder: LNA off. S21 sits at the noise floor. -->
-                <!-- Figure 30 placeholder: LNA on. S21 shows the GNSS passband about 30dB above the floor. -->
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig28.png" alt="Background with both ports open"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 28: Background with both ports open
+                    </figcaption>
+                </figure>
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig29.png" alt="LNA off near-field result"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 29: LNA off. S21 sits at the noise floor.
+                    </figcaption>
+                </figure>
+                <figure>
+                    <img src="../../HardwareImages/GNSS/fig30.png" alt="LNA on near-field result"
+                        style="max-width:100%; margin: 1rem auto; border: 1px solid #444; display: block;" />
+                    <figcaption>Figure 30: LNA on. S21 shows the GNSS passband about 30dB above the floor.
+                    </figcaption>
+                </figure>
                 <p>With both ports open, or with the LNA off, S21 sits at the noise floor. With the LNA on, a clear
                     passband appears from about 1.55 to 1.61 GHz, roughly 30 dB above the floor, which lines up with
                     the SAW's passband. That confirms the antenna, LNA, SAW and every part between them are connected
